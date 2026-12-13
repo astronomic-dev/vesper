@@ -235,7 +235,7 @@ function bind(dialog: HTMLDialogElement): Bound {
 		// the search), so neither a jump on this page nor the page kept for Back shows it open over the target.
 		navigate: (url, newTab) => {
 			if (newTab) return void window.open(url, "_blank", "noopener");
-			b.opener?.closest("dialog[open]")?.close();
+			b.opener?.closest<HTMLDialogElement>("dialog[open]")?.close();
 			location.assign(url);
 		},
 		// "See all results" follows the trigger that opened the dialog; the shortcut is bound only on the main button's.

@@ -62,7 +62,9 @@ export type PhoneFold = NavCollapse | "nav-phone";
  * (Dispatch: 761px and 1100px), and every class here (the menu button's wrapper hides with CSS, so the menu follows
  * it) and theme.css's sticky inset follow it. Full class names, for Tailwind.
  * The recipes' layouts above the fold point follow it too: centeredLinks and centeredSide (NavbarCentered's link list,
- * and its brand and end group, which share the free space equally), stackedRow
+ * and its brand and end group, which share the free space equally), centeredRow (NavbarCentered's shrunk bar with trueCenter: a grid
+ * of two equal sides around the links, each as wide as the wider group, so the links sit at the pill's center; where
+ * that row is wider than the bar's own width, the shrink script marks the nav data-nav-crowded and it packs instead), stackedRow
  * and stackedLinks (NavbarStacked's row, which wraps, and its link list, last in the markup, a full-width second
  * row under a hairline), centerRow, centerBrand and centerEnd (NavbarBrandCenter's three columns: the links, the brand, the end group).
  * Below the fold point with no JavaScript (@media (scripting: none)), where the menu cannot open, the bar shows its
@@ -76,6 +78,7 @@ export const navCollapse = {
 		mobile: "nav-md:hidden",
 		centeredLinks: "nav-md:justify-center nav-md:flex-none",
 		centeredSide: "nav-md:flex-[1_1_0] nav-md:min-w-min nav-md:in-data-nav-shrunk:min-w-max",
+		centeredRow: "nav-md:in-data-nav-shrunk:not-data-nav-crowded:grid nav-md:in-data-nav-shrunk:grid-cols-[1fr_auto_1fr]",
 		stackedRow: "nav-md:flex-wrap nav-md:gap-y-3",
 		stackedLinks: "nav-md:basis-full nav-md:border-t-ui nav-md:border-solid nav-md:border-on-band-border nav-md:pt-3",
 		centerRow: "nav-md:grid nav-md:grid-cols-[1fr_auto_1fr]",
@@ -90,6 +93,7 @@ export const navCollapse = {
 		mobile: "nav-lg:hidden",
 		centeredLinks: "nav-lg:justify-center nav-lg:flex-none",
 		centeredSide: "nav-lg:flex-[1_1_0] nav-lg:min-w-min nav-lg:in-data-nav-shrunk:min-w-max",
+		centeredRow: "nav-lg:in-data-nav-shrunk:not-data-nav-crowded:grid nav-lg:in-data-nav-shrunk:grid-cols-[1fr_auto_1fr]",
 		stackedRow: "nav-lg:flex-wrap nav-lg:gap-y-3",
 		stackedLinks: "nav-lg:basis-full nav-lg:border-t-ui nav-lg:border-solid nav-lg:border-on-band-border nav-lg:pt-3",
 		centerRow: "nav-lg:grid nav-lg:grid-cols-[1fr_auto_1fr]",

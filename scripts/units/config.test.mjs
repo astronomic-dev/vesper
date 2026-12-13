@@ -220,12 +220,13 @@ test("the search dialog: every text in every accent, look and mode, and every to
 	assert.equal(checks.length, 4 * 3 * 2 * 23, "every pair counted");
 	const failing = checks.filter((c) => !(c.value >= c.min)).map((c) => `${c.name}: ${c.value.toFixed(2)} < ${c.min}`);
 	assert.deepEqual(failing, []);
-	// A token left out would follow the system's mode, not the page's. The width is the same in both.
+	// A token left out would follow the system's mode, not the page's. The width is the same in both; the active fill is
+	// made of mapped tokens, and the active edge is none in both.
 	const src = new URL("../../node_modules/@astronomic-dev/search/", import.meta.url);
 	const files = readdirSync(src, { recursive: true }).filter((f) => /^(src|dist)\/.*\.[cm]?[jt]s$/.test(f));
 	const read = new Set(files.flatMap((f) => readFileSync(new URL(f, src), "utf8").match(/--search-[a-z-]+(?=[,)])/g) ?? []));
 	assert.ok(read.has("--search-bg"), "the package's tokens are found");
-	assert.deepEqual([...read].filter((name) => !(name in searchTokens())), ["--search-width"]);
+	assert.deepEqual([...read].filter((name) => !(name in searchTokens())).sort(), ["--search-active", "--search-active-edge", "--search-density", "--search-width"]);
 });
 
 test("the preset: gutter, section space, body text and the cut's rounding, with the phone values", () => {

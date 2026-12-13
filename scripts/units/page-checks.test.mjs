@@ -114,6 +114,9 @@ test("uses and speaking: jump links to the groups, the group photo, the button l
 	assert.match(bad, /are not the groups/);
 	assert.match(bad, /no group photo/);
 	assert.match(bad, /Try Darkroom Notes/);
+	// A live site leaves out the placeholder button link.
+	assert.deepEqual(sectionPageProblems("/uses", page(`${jump(["uses-a"])}${group("uses-a", '<img alt="A film camera resting on sand at the edge of the water">')}`), true), []);
+	assert.match(sectionPageProblems("/uses", page(`${jump(["uses-a", "uses-b"])}${group("uses-a", extras)}${group("uses-b")}`), true).join("\n"), /placeholder address on a live site/);
 	assert.match(sectionPageProblems("/uses", page(group("uses-a"))).join("\n"), /no jump links/);
 	const talk = (sep) => page(`<p data-talk-meta><span>Event</span>${sep}<time>June 1</time></p>`);
 	assert.deepEqual(sectionPageProblems("/speaking", talk('<span data-sep aria-hidden="true">/</span><span class="sr-only">, </span>')), []);
@@ -126,7 +129,7 @@ const dialog = '<dialog data-lightbox-dialog aria-label="Photo"></dialog>';
 const lbPage = (main, extra = dialog) => `<html><head></head><body><main id="main">${main}</main>${extra}</body></html>`;
 const heroLink = (alt = "A ridge") => `<a href="/_astro/hero.webp" data-lightbox="photos" class="v-photo-link"><figure><img src="/h.webp" alt="${alt}"></figure></a>`;
 const mdFig = (caption = LIGHTBOX_CAPTION, alt = "A tent") => `<figure class="v-fig"><a href="/_astro/tent.webp" data-lightbox="photos"><img src="/t.webp" alt="${alt}"></a>${caption ? `<figcaption>${caption}</figcaption>` : ""}</figure>`;
-const emFig = (caption = LIGHTBOX_CAPTION) => `<figure class="emdash-image" data-astro-cid-x><a href="http://localhost:4601/_emdash/api/media/file/demo/tent.webp" data-lightbox="photos"><img src="/t.webp" alt="A tent"></a><figcaption data-astro-cid-x>${caption}</figcaption></figure>`;
+const emFig = (caption = LIGHTBOX_CAPTION) => `<figure class="emdash-image" data-astro-cid-x><a href="http://localhost:4601/_emdash/api/media/file/demo-tent.webp" data-lightbox="photos"><img src="/t.webp" alt="A tent"></a><figcaption data-astro-cid-x>${caption}</figcaption></figure>`;
 
 test("lightboxTriggers: each photo link in page order, with its href, alt, kind and caption", () => {
 	const triggers = lightboxTriggers(lbPage(`${heroLink()}<p>Text &amp; more</p>${mdFig("Stevens Pass &amp; the &quot;cold&quot;")}${emFig()}<a href="/x">x</a>`));
@@ -135,7 +138,7 @@ test("lightboxTriggers: each photo link in page order, with its href, alt, kind 
 		[
 			{ href: "/_astro/hero.webp", group: "photos", alt: "A ridge", hero: true, figure: undefined, caption: undefined },
 			{ href: "/_astro/tent.webp", group: "photos", alt: "A tent", hero: false, figure: "v-fig", caption: 'Stevens Pass & the "cold"' },
-			{ href: "http://localhost:4601/_emdash/api/media/file/demo/tent.webp", group: "photos", alt: "A tent", hero: false, figure: "emdash-image", caption: LIGHTBOX_CAPTION },
+			{ href: "http://localhost:4601/_emdash/api/media/file/demo-tent.webp", group: "photos", alt: "A tent", hero: false, figure: "emdash-image", caption: LIGHTBOX_CAPTION },
 		],
 	);
 });

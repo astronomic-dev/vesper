@@ -8,6 +8,7 @@
  */
 import { searchPluginOptions } from "../search-scope.ts";
 import { getConfig } from "../../utils/config.ts";
+import { emdashForSite } from "@astronomic/theme-core/emdash-site";
 
 export default async function setup() {
 	const [{ default: node }, { default: emdash, local }, { sqlite }, { search }, { searchFiles }] = await Promise.all([
@@ -21,7 +22,8 @@ export default async function setup() {
 		output: "server",
 		adapter: node({ mode: "standalone" }),
 		integrations: [
-			emdash({
+			// siteUrl: the site's public address (@astronomic/theme-core/emdash-site), so EmDash resizes uploaded photos.
+			emdashForSite(emdash, {
 				// EMDASH_DATABASE_URL lets a deploy or a test point at another database.
 				database: sqlite({ url: process.env.EMDASH_DATABASE_URL || "file:./data.db" }),
 				// baseUrl must match `mediaBaseUrl` in the adapter (the default does).

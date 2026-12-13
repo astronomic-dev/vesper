@@ -5,12 +5,12 @@
  * Loads seed/seed.json (schema and demo content) and seed/seo.json (the demo's SEO fields) into ./data.db, with the
  * demo images (see scripts/lib/demo-db.mjs).
  *
- * --reset deletes data.db and uploads/demo first. Without it, the script stops if data.db exists.
+ * --reset deletes data.db and the demo images in uploads/ first. Without it, the script stops if data.db exists.
  */
 import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { seedDemo } from "./lib/demo-db.mjs";
+import { removeDemoImages, seedDemo } from "./lib/demo-db.mjs";
 
 const cwd = fileURLToPath(new URL("../", import.meta.url));
 const db = join(cwd, "data.db");
@@ -22,7 +22,7 @@ if (existsSync(db)) {
 		process.exit(1);
 	}
 	for (const suffix of ["", "-wal", "-shm"]) rmSync(`${db}${suffix}`, { force: true });
-	rmSync(join(cwd, "uploads/demo"), { recursive: true, force: true });
+	removeDemoImages(join(cwd, "uploads"));
 }
 
 try {

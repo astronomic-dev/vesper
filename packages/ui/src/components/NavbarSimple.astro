@@ -13,6 +13,7 @@ export interface Props extends NavbarRecipeProps {}
 	{Astro.slots.has("brand") && <Fragment slot="brand"><slot name="brand" /></Fragment>}
 	{Astro.slots.has("actions") && <Fragment slot="actions"><slot name="actions" /></Fragment>}
 	{Astro.slots.has("utilities") && <Fragment slot="utilities"><slot name="utilities" /></Fragment>}
+	{Astro.slots.has("lead") && <Fragment slot="lead"><slot name="lead" /></Fragment>}
 	{Astro.slots.has("emergency") && <Fragment slot="emergency"><slot name="emergency" /></Fragment>}
 	{Astro.slots.has("menu") && <Fragment slot="menu"><slot name="menu" /></Fragment>}
 </Navbar>

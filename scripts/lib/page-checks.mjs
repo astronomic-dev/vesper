@@ -138,8 +138,9 @@ export function postListProblems(path, html) {
 /**
  * /uses: a jump link to each group that lands on its id, the demo's group photo with its alt
  * text, the demo's button link, and no photo outside the groups (no page photo). /speaking: a talk's meta line has its slashes hidden from screen readers.
+ * A live site (theme-tests.mjs liveSite) leaves out a link to a placeholder address (liveHref), so there the button link is gone.
  */
-export function sectionPageProblems(path, html) {
+export function sectionPageProblems(path, html, live = false) {
 	const main = mainOf(html);
 	const problems = [];
 	if (path === "/uses") {
@@ -151,7 +152,9 @@ export function sectionPageProblems(path, html) {
 		for (const id of targets) if (!ids.has(id)) problems.push(`${path}: the jump link #${id} has no target`);
 		if (jump && targets.join(" ") !== groups.join(" ")) problems.push(`${path}: the jump links (${targets.join(", ")}) are not the groups (${groups.join(", ")})`);
 		if (!main.includes('alt="A film camera resting on sand at the edge of the water"')) problems.push(`${path}: no group photo with its alt text`);
-		if (!/<a\b[^>]*href="https:\/\/example\.com\/darkroom-notes"[^>]*>\s*Try Darkroom Notes/.test(main)) problems.push(`${path}: no "Try Darkroom Notes" link`);
+		const button = /<a\b[^>]*href="https:\/\/example\.com\/darkroom-notes"[^>]*>\s*Try Darkroom Notes/.test(main);
+		if (live && main.includes("https://example.com/darkroom-notes")) problems.push(`${path}: a link to the demo's placeholder address on a live site`);
+		if (!live && !button) problems.push(`${path}: no "Try Darkroom Notes" link`);
 		const outside = main.replace(/<section\b[^>]*data-uses-group[^>]*>[\s\S]*?<\/section>/g, "");
 		if (/<img\b/.test(outside)) problems.push(`${path}: a photo outside the groups (the page shows no photo of its own)`);
 	}

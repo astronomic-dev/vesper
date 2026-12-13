@@ -14,11 +14,13 @@ import {
 	getEmDashEntry,
 	getContentSeo,
 	getMenuWithCacheHint,
+	getRequestContext,
 	getSeoMeta,
 	getSiteSettingsWithCacheHint,
 	getTaxonomyTermsWithCacheHint,
 	getTermsForEntries,
 	type MenuItem as EmDashMenuItem,
+	runWithContext,
 	search,
 	type TaxonomyTerm,
 	type WhereValue,
@@ -476,6 +478,73 @@ export type EmDashSiteOptions = {
 
 const ENTITIES: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" };
 
+/** EmDash's search hit as a `SearchHit`: the snippet as plain text. Undefined for a hit with no slug. */
+function toHit(hit: { collection: string; slug?: string | null; title?: string | null; snippet?: string | null }, href: (collection: string, slug: string) => string): SearchHit | undefined {
+	if (!hit.slug) return undefined;
+	return {
+		collection: hit.collection,
+		slug: hit.slug,
+		title: hit.title ?? hit.slug,
+		excerpt: hit.snippet?.replace(/<[^>]+>/g, "").replace(/&(amp|lt|gt|quot|#39);/g, (m) => ENTITIES[m] ?? m),
+		href: href(hit.collection, hit.slug),
+	};
+}
+
+export type EmDashSearchOptions = {
+	collections: string[];
+	href(collection: string, slug: string): string;
+	/** Whether a hit counts (a published entry with a page, not hidden from search engines). Default: every hit. */
+	keep?(hit: SearchHit): boolean;
+	/** How many kept hits to return (default 20, EmDash's own page size). */
+	limit?: number;
+	/** The most native pages to read (default 10), so a query that matches thousands of dropped entries still ends. */
+	maxPages?: number;
+};
+
+/** emdashSearch's hits; `truncated` is true when it stopped at `maxPages` with EmDash's hits not yet run out. */
+export type EmDashSearchHits = SearchHit[] & { truncated?: boolean };
+
+/**
+ * EmDash's full-text search, filtered before it is cut: it reads EmDash's hits a page at a time (its cursor) until
+ * `limit` hits pass `keep` or the hits run out, so hits that drop out (noindex, no page) never push a kept one off
+ * the list. Hits keep EmDash's order. It reads at most `maxPages` pages: where it stops there with fewer than `limit`
+ * kept and more hits left, the result is marked `truncated` and a warning is logged (a kept hit further on is missed).
+ */
+export async function emdashSearch(q: string, opts: EmDashSearchOptions): Promise<EmDashSearchHits> {
+	const limit = opts.limit ?? 20;
+	const maxPages = opts.maxPages ?? 10;
+	const out: EmDashSearchHits = [];
+	let cursor: string | undefined;
+	let more = false;
+	for (let page = 0; page < maxPages && out.length < limit; page++) {
+		const { items, nextCursor } = await search(q, { collections: opts.collections, limit, ...(cursor ? { cursor } : {}) });
+		for (const item of items) {
+			const hit = toHit(item, opts.href);
+			if (hit && (opts.keep?.(hit) ?? true)) out.push(hit);
+			if (out.length === limit) break;
+		}
+		more = !!nextCursor && items.length > 0;
+		if (!more) break;
+		cursor = nextCursor;
+	}
+	if (more && out.length < limit) {
+		out.truncated = true;
+		console.warn(`[astronomic] emdashSearch: stopped after ${maxPages} pages of EmDash hits with ${out.length} of ${limit} kept; later hits were not read.`);
+	}
+	return out;
+}
+
+/**
+ * Runs `read` as a visitor would, with no edit mode and no preview, so EmDash serves published revisions only (its
+ * lists and entries serve an editor's drafts otherwise). For reads whose output a visitor may also get, such as a
+ * search list. The reads get a request cache of their own, so no draft is shared either way.
+ */
+export function publishedReads<T>(read: () => Promise<T>): Promise<T> {
+	const ctx = getRequestContext();
+	if (!ctx || (!ctx.editMode && ctx.preview === undefined)) return read();
+	return runWithContext({ ...ctx, editMode: false, preview: undefined }, read);
+}
+
 /** Settings, menus, taxonomies and (optionally) search from EmDash. */
 export function emdashSite(opts: EmDashSiteOptions = {}): SiteParts<SiteSettings> {
 	const parts: SiteParts<SiteSettings> = {
@@ -515,16 +584,8 @@ export function emdashSite(opts: EmDashSiteOptions = {}): SiteParts<SiteSettings
 	if (searchOpts) {
 		parts.search = async (q): Promise<SearchHit[]> => {
 			const { items } = await search(q, { collections: searchOpts.collections, limit: searchOpts.limit });
-			// Hits without a slug are dropped after `limit` applies, so a caller may get fewer.
-			return items
-				.filter((hit) => hit.slug)
-				.map((hit) => ({
-					collection: hit.collection,
-					slug: hit.slug as string,
-					title: hit.title ?? (hit.slug as string),
-					excerpt: hit.snippet?.replace(/<[^>]+>/g, "").replace(/&(amp|lt|gt|quot|#39);/g, (m) => ENTITIES[m] ?? m),
-					href: searchOpts.href(hit.collection, hit.slug as string),
-				}));
+			// Hits without a slug are dropped after `limit` applies, so a caller may get fewer (`emdashSearch` does not).
+			return items.flatMap((hit) => toHit(hit, searchOpts.href) ?? []);
 		};
 	}
 	return parts;

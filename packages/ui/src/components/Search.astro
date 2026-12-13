@@ -398,7 +398,7 @@ const textLink = cn("inline-flex items-center text-fg link-underline", touchBox,
 			host.popover = "manual";
 			// The scrim: the backdrop's own fill, in this source.
 			host.className = d.className + " backdrop:bg-scrim/50";
-			const panel = q("[data-search-panel]").cloneNode();
+			const panel = q("[data-search-panel]").cloneNode() as HTMLElement;
 			const close = q("[data-search-close]").cloneNode(true) as HTMLElement;
 			// Drawn only: inert and hidden from assistive tech; no clone part keeps a tabindex, so the box is the one tab stop.
 			close.inert = true;

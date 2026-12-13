@@ -9,7 +9,10 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { attrs, headProblems, jsonLdNodes } from "@astronomic/theme-core/scripts/harness.mjs";
-import { articleProblems, headingProblems, homeProblems, lightboxProblems, lightboxTriggers, listHeadProblems, mainLinks, postListProblems, reservedIdProblems, sectionPageProblems, srcsetProblems } from "./lib/page-checks.mjs";
+import { hostedDemo } from "../src/utils/placeholders.ts";
+import { emdashFileProblems, seededKeys } from "./lib/emdash-files.mjs";
+import { emdashImageProblems, inKitAvatar } from "./lib/emdash-images.mjs";
+import { articleProblems, headingProblems, homeProblems, lightboxProblems, lightboxTriggers, listHeadProblems, LONG_POST, mainLinks, postListProblems, reservedIdProblems, sectionPageProblems, srcsetProblems } from "./lib/page-checks.mjs";
 import { privateResponseProblems, searchProblems, shareProblems, SITE, SITEMAP, siteFileProblems } from "./lib/site-checks.mjs";
 
 /** The reader map's path (the llmstxt.org standard). Problem messages call it "the reader map". */
@@ -18,6 +21,12 @@ const READER_MAP = "/llms.txt";
 const root = fileURLToPath(new URL("../", import.meta.url));
 /** A smaller page size for the content tests' builds, so the demo's ten posts reach /articles/page/4 (src/utils/routes.ts). */
 process.env.VESPER_PER_PAGE = "3";
+/**
+ * Test only: EmDash's public URL when it builds (src/content/sources/emdash.setup.mjs), the same as astro.config.mjs's
+ * default, so EmDash allows its own media for Astro's image service and an image gets its resized widths on a server
+ * build. Since EmDash 1.5, an image whose address the build did not allow is a plain <img> with no srcset.
+ */
+process.env.EMDASH_SITE_URL ??= "https://example.com";
 /**
  * Test-only content (not in a released copy, fixtures/noindex/): a post with "hide from search engines" and every SEO
  * field set (Markdown's `noindex` and `seo:` block; EmDash's SEO panel, from seo.json). It stays one noindex post, so
@@ -165,9 +174,10 @@ async function seoProblems(h) {
 	want("canonical", canonical, [SEO_FIELDS.canonical]);
 	want("og:image:alt", meta("og:image:alt"), []);
 	const image = meta("og:image");
-	// The SEO image's file (gear.webp), as each source serves it: a build asset or EmDash's media route.
-	const file = SEO_FIELDS.image.split("/").pop().replace(/\.\w+$/, "");
-	if (image.length !== 1 || !new RegExp(`/${file}[.-]`).test(new URL(image[0]).pathname)) problems.push(`${path}: og:image ${JSON.stringify(image)} is not the SEO image (${SEO_FIELDS.image})`);
+	// The SEO image's file (gear.webp; EmDash's key demo-gear.webp), as each source serves it: a build asset or EmDash's
+	// media route.
+	const file = SEO_FIELDS.image.split("/").pop().replace(/^demo-/, "").replace(/\.\w+$/, "");
+	if (image.length !== 1 || !new RegExp(`/(demo-)?${file}[.-]`).test(new URL(image[0]).pathname)) problems.push(`${path}: og:image ${JSON.stringify(image)} is not the SEO image (${SEO_FIELDS.image})`);
 	else {
 		const { status } = await h.get(new URL(image[0]).pathname);
 		if (status !== 200) problems.push(`${path}: og:image ${image[0]} answers ${status}`);
@@ -307,7 +317,7 @@ async function readerMapProblems(kind, h) {
 /**
  * Vesper's page checks, for every source: private responses first (server builds), then on every page that answers
  * its expected status: head tags, the 404 page's h1, one h1, no skipped heading level, the reserved ids, a srcset on
- * every content image, the home page, articles (table of contents ids, the hero's srcset), the list pages' and the
+ * every content image (an uploaded EmDash one: two or more files), the home page, articles (table of contents ids, the hero's srcset), the list pages' and the
  * Now page's heads from their pages entries, the article lists' card grid, the uses page's jump links, group photo,
  * button link and no page photo, the talks' separators, and the lightbox (its dialog and photo links); then every site
  * link in those pages' <main> answers 200; then the fixture post's lightbox, every photo link's large file (200, an image), the
@@ -317,6 +327,7 @@ async function readerMapProblems(kind, h) {
  * status, so a missing page fails.
  */
 async function assertPages(kind, h, { statuses = false } = {}) {
+	const live = liveSite(kind);
 	// First, before any other request reaches the editor-first URLs.
 	const problems = [...(await privateResponseProblems(kind, h, [READER_MAP]))];
 	const html = {};
@@ -334,9 +345,9 @@ async function assertPages(kind, h, { statuses = false } = {}) {
 		if (status !== 200) continue;
 		const h1s = (page.html.match(/<h1\b/g) ?? []).length;
 		if (h1s !== 1) problems.push(`${path}: ${h1s} h1 elements (one expected)`);
-		problems.push(...headingProblems(path, page.html), ...reservedIdProblems(path, page.html), ...srcsetProblems(path, page.html));
+		problems.push(...headingProblems(path, page.html), ...reservedIdProblems(path, page.html), ...srcsetProblems(path, page.html), ...emdashImageProblems(path, page.html));
 		if (path === "/") problems.push(...homeProblems(page.html));
-		problems.push(...listHeadProblems(path, page.html), ...postListProblems(path, page.html), ...sectionPageProblems(path, page.html));
+		problems.push(...listHeadProblems(path, page.html), ...postListProblems(path, page.html), ...sectionPageProblems(path, page.html, live));
 		if (/^\/articles\/(?!page\/|category\/)[^/]+$/.test(path)) problems.push(...articleProblems(path, page.html));
 		problems.push(...lightboxProblems(path, page.html));
 		for (const { href } of lightboxTriggers(page.html)) if (href) largeFiles.add(href);
@@ -351,7 +362,21 @@ async function assertPages(kind, h, { statuses = false } = {}) {
 	problems.push(...(await fixtureLightboxProblems(h, largeFiles)), ...(await largeFileProblems(h, largeFiles)));
 	problems.push(...(await noindexProblems(h)), ...(await seoProblems(h)), ...(await structuredDataProblems(h)), ...(await readerMapProblems(kind, h)));
 	problems.push(...(await siteFileProblems(kind, h)), ...(await shareProblems(kind, h, pages)), ...(await searchProblems(kind, h, html)));
+	// EmDash's uploaded photos, fetched (scripts/lib/emdash-files.mjs): every distinct one on the pages, but those the
+	// kit's Avatar draws from the full file; with the sample, each photo it seeds is among them.
+	if (kind === "server") {
+		const shown = Object.fromEntries(Object.entries(html).filter(([path]) => pages[path] === 200));
+		const keys = statuses ? seededKeys(JSON.parse(readFileSync(new URL("../seed/seed.json", import.meta.url), "utf8"))) : [];
+		problems.push(...(await emdashFileProblems(h, shown, { keys, skip: inKitAvatar })));
+	}
 	return problems;
 }
+
+/**
+ * True when the pages are a buyer's live site: a production server in a copy with no demo-brand folder
+ * (src/utils/placeholders.ts liveServer). It leaves out links to placeholder addresses (liveHref). The repo's own
+ * theme has the folder, so there the pages are always the demo.
+ */
+export const liveSite = (kind) => kind === "server" && !hostedDemo(root);
 
 export default { root, pages, assertPages, fixtures, snapshot: true, paritySkip: "data-parity-skip" };

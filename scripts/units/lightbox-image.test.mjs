@@ -58,7 +58,7 @@ test("lightboxImage, a local image the size of one file: no srcset (a set of one
 
 test("lightboxImage, an EmDash image: href = its media URL, no srcset, getImage never called", async () => {
 	const { calls, getImage } = fakeGetImage();
-	const image = { src: "https://example.com/_emdash/api/media/file/demo/tent.webp", alt: "A small tent", width: 1400, height: 882, source: { kind: "emdash", value: {} } };
+	const image = { src: "https://example.com/_emdash/api/media/file/demo-tent.webp", alt: "A small tent", width: 1400, height: 882, source: { kind: "emdash", value: {} } };
 	assert.deepEqual(await lightboxImage(image, getImage), { href: image.src, width: 1400, height: 882 });
 	assert.deepEqual(calls, []);
 });
@@ -82,7 +82,7 @@ test("isTrigger: only with a safe src (the same test as the photo link's, so the
 		assert.equal(isTrigger({ src, alt: "A trail" }), false, JSON.stringify(src));
 		assert.equal(isTrigger({ src, alt: "A trail", width: 2400 }, { minWidth: ABOUT_MIN_WIDTH }), false, JSON.stringify(src));
 	}
-	assert.equal(isTrigger({ src: "http://localhost:4604/_emdash/api/media/file/demo/a.webp", alt: "A trail" }), true);
+	assert.equal(isTrigger({ src: "http://localhost:4604/_emdash/api/media/file/demo-a.webp", alt: "A trail" }), true);
 });
 
 test("a trigger always has a large file: isTrigger true means lightboxImage gives one", async () => {

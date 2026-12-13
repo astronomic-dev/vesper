@@ -127,7 +127,7 @@ For a model with gated collections (see the content README, "Access"):
 
 - EmDash indexes full-text search per field, not per entry: a body field marked searchable is indexed for members posts too, and its snippets come from the matched text. The guard below keeps those results from anonymous callers; the theme's own request search is filtered by `withAccess`.
 - A locked page's `PageMeta` has `locked: true` and no `ref`. The hooks then give EmDash a `custom` page with no entry identity, so `EmDashHead` does not reload the entry's SEO panel and plugins, JSON-LD and fragments never see the entry.
-- Every page context carries `siteUrl` from `publicOrigin()` (`EMDASH_SITE_URL`, `SITE_URL`, then `site`; a production server skips a placeholder `site` for the request's origin), so EmDash's WebSite JSON-LD names the public origin, not the request's (internal behind a proxy).
+- Every page context carries `siteUrl` from `publicOrigin()` (a real `site`, then `EMDASH_SITE_URL`, `SITE_URL`, then a placeholder `site`; a production server skips a placeholder `site` for the request's origin), so EmDash's WebSite JSON-LD names the public origin, not the request's (internal behind a proxy).
 - EmDash's `/_emdash/api/search` and `/_emdash/api/search/suggest` are public, and its full-text index is per field: a searchable body field is indexed for members posts too. Add the guard in `emdash.setup.mjs`, next to `emdash()`:
 
   ```js

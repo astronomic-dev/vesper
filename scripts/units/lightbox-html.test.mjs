@@ -26,7 +26,7 @@ test("whitespace around the image in its paragraph still counts as image-only", 
 });
 
 test("an EmDash image figure gets the link around its image; its caption and attributes stay as they were", () => {
-	const src = "http://localhost:4604/_emdash/api/media/file/demo/tent.webp";
+	const src = "http://localhost:4604/_emdash/api/media/file/demo-tent.webp";
 	const srcset = [640, 750, 828, 1080, 1280, 1668, 2048, 2560, 2800].map((w) => `${src} ${w}w`).join(", ");
 	const img = `<img src="${src}" srcset="${srcset}" alt="A small tent" loading="lazy" sizes="(min-width: 1400px) 1400px, 100vw" width="1400" height="882">`;
 	const html = `<figure class="emdash-image" data-astro-cid-x>${img}<figcaption data-astro-cid-x>Stevens Pass &amp; more</figcaption></figure>`;

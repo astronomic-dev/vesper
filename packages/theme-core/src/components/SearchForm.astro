@@ -6,8 +6,8 @@
  * - `row`: the full-width row under the header on phones (see SearchToggle),
  *   a taller box plus a submit button.
  *
- * Each instance needs its own `id` (the input id). On the `action` page, server
- * builds prefill the box with the current query.
+ * Each instance needs its own `id` (the input id). On the `action` page (with or
+ * without a trailing slash), server builds prefill the box with the current query.
  */
 import Button from "@astronomic-dev/ui/components/Button.astro";
 import { cn } from "@astronomic-dev/ui/lib/cn.ts";
@@ -27,8 +27,9 @@ interface Props {
 
 const { id = SEARCH_INPUT_ID, variant = "inline", action = "/search", class: className, strings } = Astro.props;
 
-// Only the search page reads `q`; prerendered pages have no query string to read.
-const query = currentPath(Astro.url) === action ? searchQuery(Astro) : "";
+// Only the search page reads `q`; prerendered pages have no query string to read. With or without a trailing slash on
+// either side, /search and /search/ are the same page.
+const query = currentPath(Astro.url) === (action.replace(/\/$/, "") || "/") ? searchQuery(Astro) : "";
 
 const input =
 	"w-full min-w-0 rounded-control border-(length:--ui-border-w) border-border bg-surface px-3 text-fg placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";

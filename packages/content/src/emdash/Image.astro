@@ -1,7 +1,9 @@
 ---
 /**
  * Renders an EmDash image (`source.kind` "emdash") responsively from its raw value.
- * EmDash picks its own srcset widths, so `widths` is ignored; `sizes` is passed on. `style` (a focal point's
+ * `widths` sets the size EmDash renders for: its largest entry (never more than the upload's own width) becomes the
+ * image's width, with the height kept in proportion, so EmDash's srcset is built around that size rather than the
+ * full upload (a 32px avatar gets small files). `sizes` is passed on. `style` (a focal point's
  * object-position), when set, replaces EmDash's own inline style on the <img> (its placeholder and focal point), so it
  * is passed only when the editor has not set a focal point on the image: the editor's choice wins.
  */
@@ -17,11 +19,17 @@ interface Props {
 	style?: string;
 }
 
-const { image, priority, class: className, sizes, style } = Astro.props;
+const { image, priority, class: className, widths, sizes, style } = Astro.props;
 const value = image.source?.value as Parameters<typeof EmDashImage>[0]["image"];
+const dims = (typeof value === "object" && value ? value : {}) as { width?: unknown; height?: unknown };
+const fullWidth = typeof dims.width === "number" && dims.width > 0 ? dims.width : undefined;
+const fullHeight = typeof dims.height === "number" && dims.height > 0 ? dims.height : undefined;
+const largest = widths?.length ? Math.max(...widths.filter((w) => Number.isFinite(w) && w > 0)) : undefined;
+const target = fullWidth && fullHeight && largest && largest > 0 ? Math.min(Math.round(largest), fullWidth) : undefined;
+const size = target && fullWidth && fullHeight ? { width: target, height: Math.max(1, Math.round((target * fullHeight) / fullWidth)) } : {};
 const raw = (value ?? {}) as { focalX?: unknown; focalY?: unknown };
 const editorFocal = typeof value === "object" && (raw.focalX != null || raw.focalY != null);
 const passStyle = style && !editorFocal;
 ---
 
-<EmDashImage image={value ?? image.src} alt={image.alt} priority={priority} class={className} sizes={sizes} {...(passStyle ? { style } : {})} />
+<EmDashImage image={value ?? image.src} alt={image.alt} priority={priority} class={className} sizes={sizes} {...size} {...(passStyle ? { style } : {})} />

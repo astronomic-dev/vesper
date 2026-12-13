@@ -51,7 +51,12 @@ export function shouldShrink(scrollY: number, threshold = SHRINK_AT): boolean {
 	return scrollY > threshold;
 }
 
-type Box = { style: { width: string; maxWidth: string; transition: string }; getBoundingClientRect(): { width: number }; querySelector(selector: string): unknown };
+type Box = {
+	style: { width: string; maxWidth: string; transition: string };
+	getBoundingClientRect(): { width: number };
+	querySelector(selector: string): unknown;
+	toggleAttribute?(name: string, force: boolean): boolean;
+};
 type Header = { hasAttribute(name: string): boolean; toggleAttribute(name: string, force: boolean): boolean; querySelector(selector: string): unknown };
 type Env = { getComputedStyle(el: never): { display: string } };
 
@@ -60,10 +65,19 @@ const navOf = (header: Header) => header.querySelector(":scope > nav") as Box | 
 /** The inline width and max width a nav rests at: none (its own width), or the narrow state's. */
 export type Resting = { width: string; maxWidth: string };
 
+/** Marks a shrunk nav whose content at max-content is wider than its own width (CROWDED). */
+export const CROWDED = "data-nav-crowded";
+
+/** Marks a header whose shrunk row centers its links (NavbarCentered's trueCenter): only there is CROWDED measured. */
+export const TRUE_CENTER = "data-nav-true-center";
+
 /**
  * The inline styles the bar's nav rests at in its current state. Shrunk above the fold point (the menu button's
  * wrapper is hidden): max-content, never wider than the nav's own width (measured with no inline width), so a bar
  * whose content is wider than its resting width (many links) keeps that width rather than growing. Else none.
+ * Shrunk, on a header marked TRUE_CENTER, it also marks the nav CROWDED when its content at max-content (measured
+ * with no cap) is wider than its own width: NavbarCentered's shrunk row (navCollapse centeredRow, two sides as wide
+ * as the wider group) then does not fit, so it packs its groups instead, as wide as before.
  */
 export function restingStyle(header: Header, env: Env = globalThis as unknown as Env): Resting {
 	const none = { width: "", maxWidth: "" };
@@ -75,6 +89,12 @@ export function restingStyle(header: Header, env: Env = globalThis as unknown as
 	nav.style.width = "";
 	nav.style.maxWidth = "";
 	const own = nav.getBoundingClientRect().width;
+	if (header.hasAttribute(TRUE_CENTER)) {
+		nav.toggleAttribute?.(CROWDED, false);
+		nav.style.width = NARROW;
+		nav.style.maxWidth = "none";
+		nav.toggleAttribute?.(CROWDED, nav.getBoundingClientRect().width > own + 0.5);
+	}
 	nav.style.width = width;
 	nav.style.maxWidth = maxWidth;
 	return { width: NARROW, maxWidth: `${own}px` };

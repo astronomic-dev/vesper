@@ -3,10 +3,15 @@
  * share card makes. One resolver, so all of them (and EmDash's own SEO URLs)
  * agree. No imports: Node-loadable, safe in any runtime.
  *
- * Order: on a server build, at request time, `EMDASH_SITE_URL` then
- * `SITE_URL` from the runtime environment (EmDash's own order; behind a proxy
- * the request URL is internal); then `site` from astro.config.mjs (fixed at
- * build); then the request's origin. A static build uses `site`.
+ * Order on a server build (EmDash's own order, so EmDash and the theme always
+ * name the same address): a real `site` first (fixed at build: the theme's
+ * EmDash setup, `@astronomic/theme-core/emdash-site`, gives EmDash the same
+ * address then, and sets `site` to it); then, at request time,
+ * `EMDASH_SITE_URL` then `SITE_URL` from the runtime environment (behind a
+ * proxy the request URL is internal); then a placeholder or local `site`; then
+ * the request's origin. A static build uses `site`. So an address set only when
+ * the server runs counts only when the build had none, and a changed address
+ * needs a new build.
  *
  * A production server treats a placeholder `site` (astro.config.mjs's default
  * when SITE_URL is not set) as unset: it uses the request's origin and logs one
@@ -53,6 +58,26 @@ function isPlaceholderOrigin(origin: string): boolean {
 	return /(^|\.)example(\.(com|org|net))?$/.test(host);
 }
 
+/** Hosts that name this machine, not a live site. */
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "0.0.0.0"]);
+
+/**
+ * The origin of `value` when it is a real site's address: http(s), not a placeholder (example.com and the like) and
+ * not this machine (localhost, 127.0.0.1, ::1, 0.0.0.0). Else undefined. The one test for "a real `site`" that the
+ * EmDash setup and this resolver share.
+ */
+export function realSiteOrigin(value: string | URL | undefined): string | undefined {
+	const origin = httpOrigin(value);
+	if (!origin) return undefined;
+	const host = new URL(origin).hostname.toLowerCase().replace(/\.$/, "");
+	return isPlaceholderOrigin(origin) || LOCAL_HOSTS.has(host) || host.endsWith(".localhost") ? undefined : origin;
+}
+
+/** A real `site` on a server build: it outranks the runtime environment (see the order above). */
+function builtOrigin({ output, site }: PublicOriginInput): string | undefined {
+	return output === "server" ? realSiteOrigin(site) : undefined;
+}
+
 let warned = false;
 
 /**
@@ -61,7 +86,7 @@ let warned = false;
  * visitor). Compare it with the placeholder to see that no address is set.
  */
 export function declaredOrigin(input: PublicOriginInput): string {
-	const origin = runtimeOrigin(input) ?? httpOrigin(input.site) ?? httpOrigin(input.url);
+	const origin = builtOrigin(input) ?? runtimeOrigin(input) ?? httpOrigin(input.site) ?? httpOrigin(input.url);
 	if (!origin) throw new Error("publicOrigin: no public origin. Set `site` in astro.config.mjs (or SITE_URL).");
 	return origin;
 }
@@ -69,7 +94,7 @@ export function declaredOrigin(input: PublicOriginInput): string {
 export function publicOrigin(input: PublicOriginInput): string {
 	const origin = declaredOrigin(input);
 	const fromRequest = httpOrigin(input.url);
-	if (input.output !== "server" || import.meta.env?.DEV || !fromRequest || runtimeOrigin(input) || !isPlaceholderOrigin(origin)) return origin;
+	if (input.output !== "server" || import.meta.env?.DEV || !fromRequest || builtOrigin(input) || runtimeOrigin(input) || !isPlaceholderOrigin(origin)) return origin;
 	if (!warned) {
 		warned = true;
 		(input.warn ?? console.warn)(`Site address: SITE_URL is not set, so links use the address this server sees for the request (now ${fromRequest}). Set SITE_URL to your site's address.`);

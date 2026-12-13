@@ -25,6 +25,10 @@ export interface Props extends HTMLAttributes<"header"> {
 	 * words in place of the icon-only button, in the bar's colors. Off by default.
 	 */
 	menuText?: string;
+	/** Accessible name of the mobile menu's open button (MobileMenu's openLabel). Not used with `menuText`. Default: "Open menu". */
+	openLabel?: string;
+	/** Accessible name of the mobile menu panel's close button (MobileMenu's closeLabel). Default: "Close menu". */
+	closeLabel?: string;
 	/**
 	 * The mobile menu panel's shape (MobileMenu's panel): `drawer` (default), a tall floating panel at the end of the
 	 * screen; or `card`, a floating card just under the bar, on the bar's side edges, with the card corners.
@@ -130,6 +134,8 @@ const {
 	label = "Main",
 	menuTitle = "Menu",
 	menuText,
+	openLabel = "Open menu",
+	closeLabel = "Close menu",
 	menuPanel = "drawer",
 	class: className,
 	contentClass,
@@ -159,10 +165,14 @@ const bp = navCollapse[collapse];
 // 360px). Unlike the actions slot, it is not a copy of anything in the bar, so it may hold a part with a script.
 const actionsSlot = Astro.slots.has("actions") ? (await Astro.slots.render("actions")).trim() : "";
 const utilities = Astro.slots.has("utilities") ? (await Astro.slots.render("utilities")).trim() : "";
-const menuSlot = Astro.slots.has("menu") ? (await Astro.slots.render("menu")).trim() : "";
-// The emergency slot (a PhoneLink with urgent, say) goes first in the end group, at every width. With neither it nor
-// phone, the end group's markup is as before.
+// The lead slot goes first in the end group, before even the emergency line, at every width: controls that should not
+// end the bar (a search button, a light and dark switch), so the call and the actions close it. The emergency slot (a
+// PhoneLink with urgent, say) comes next. With none of the lead, the emergency slot and phone, the end group's markup
+// is as before. Both are rendered before the menu slot, so a light and dark switch in the lead slot and in the menu
+// puts its script after the bar's copy too.
+const lead = Astro.slots.has("lead") ? (await Astro.slots.render("lead")).trim() : "";
 const emergency = Astro.slots.has("emergency") ? (await Astro.slots.render("emergency")).trim() : "";
+const menuSlot = Astro.slots.has("menu") ? (await Astro.slots.render("menu")).trim() : "";
 const hasActionsSlot = Boolean(actionsSlot);
 // The three areas in the markup order areaOrder names.
 const areas = areaOrder.split("-") as ("brand" | "links" | "end")[];
@@ -230,6 +240,7 @@ const brandWrap = cn("flex min-w-0 items-center gap-2 text-heading [overflow-wra
 					</ul>
 				) : (
 					<div data-nav-end class={cn("ms-auto flex items-center gap-6", endClass)}>
+						{lead && <div data-nav-lead class="flex min-w-0 items-center gap-3" set:html={lead} />}
 						{emergency && <div data-nav-emergency class="flex min-w-0 items-center" set:html={emergency} />}
 						{phone && <PhoneLink number={phone.number} label={phone.label} icon={phone.icon} tone="band" iconOnlyBelow={phone.iconOnlyBelow ?? collapse} />}
 						<div data-nav-actions class={cn(bp.desktop, "items-center gap-3")}>
@@ -256,14 +267,14 @@ const brandWrap = cn("flex min-w-0 items-center gap-2 text-heading [overflow-wra
 			{
 				actions.length > 0 || !hasActionsSlot ? (
 					menuSlot ? (
-						<MobileMenu tone="band" roll={roll} links={links} actions={actions} label={label} title={menuTitle} openText={menuText} panel={menuPanel} phone={phone}>
+						<MobileMenu tone="band" roll={roll} links={links} actions={actions} label={label} title={menuTitle} openText={menuText} openLabel={openLabel} closeLabel={closeLabel} panel={menuPanel} phone={phone}>
 							<Fragment set:html={menuSlot} />
 						</MobileMenu>
 					) : (
-						<MobileMenu tone="band" roll={roll} links={links} actions={actions} label={label} title={menuTitle} openText={menuText} panel={menuPanel} phone={phone} />
+						<MobileMenu tone="band" roll={roll} links={links} actions={actions} label={label} title={menuTitle} openText={menuText} openLabel={openLabel} closeLabel={closeLabel} panel={menuPanel} phone={phone} />
 					)
 				) : (
-					<MobileMenu tone="band" roll={roll} links={links} label={label} title={menuTitle} openText={menuText} panel={menuPanel} phone={phone}>
+					<MobileMenu tone="band" roll={roll} links={links} label={label} title={menuTitle} openText={menuText} openLabel={openLabel} closeLabel={closeLabel} panel={menuPanel} phone={phone}>
 						<Fragment set:html={actionsSlot + menuSlot} />
 					</MobileMenu>
 				)

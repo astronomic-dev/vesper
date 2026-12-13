@@ -31,8 +31,9 @@ const configFileCheck = {
 };
 
 export default defineConfig({
-	// The public URL. The feed, the sitemap, robots.txt and share cards need it. Set SITE_URL (EmDash reads the
-	// same variable; on a server build it also wins at run time) or edit this line.
+	// The public URL. The feed, the sitemap, robots.txt and share cards need it. Set SITE_URL, or edit this line, to the
+	// real address before you build: on EmDash the build makes smaller copies of uploaded photos for that address only.
+	// If the address changes, build again, and run the server with the same SITE_URL.
 	site: process.env.SITE_URL || "https://example.com",
 	// Static for build-time sources (Markdown), server for per-request ones (EmDash).
 	output: content.output,

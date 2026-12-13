@@ -702,7 +702,7 @@
 						"mimeType": "image/webp",
 						"filename": "analog.webp",
 						"meta": {
-							"storageKey": "demo/analog.webp"
+							"storageKey": "demo-analog.webp"
 						},
 						"alt": "A film camera resting on sand at the edge of the water"
 					},
@@ -977,7 +977,7 @@
 						"mimeType": "image/webp",
 						"filename": "muir.webp",
 						"meta": {
-							"storageKey": "demo/muir.webp"
+							"storageKey": "demo-muir.webp"
 						},
 						"alt": "A boardwalk trail winding between tall redwood trunks in Muir Woods"
 					},
@@ -1161,7 +1161,7 @@
 							"_key": "p-designing-for-people-who-are-offline-on-purpose-25",
 							"asset": {
 								"_ref": "015YQ416N7E6TCAPBP4DGFWQX0",
-								"url": "/_emdash/api/media/file/demo/tent.webp"
+								"url": "/_emdash/api/media/file/demo-tent.webp"
 							},
 							"alt": "A small tent half buried in snow at Stevens Pass, under a gray sky",
 							"caption": "Stevens Pass, Washington, 2025. Our test site for glare and cold batteries.",
@@ -1368,7 +1368,7 @@
 						"mimeType": "image/webp",
 						"filename": "tam.webp",
 						"meta": {
-							"storageKey": "demo/tam.webp"
+							"storageKey": "demo-tam.webp"
 						},
 						"alt": "A wooden fence running along a grassy ridge trail into the fog"
 					},
@@ -1456,7 +1456,7 @@
 						"mimeType": "image/webp",
 						"filename": "gear.webp",
 						"meta": {
-							"storageKey": "demo/gear.webp"
+							"storageKey": "demo-gear.webp"
 						},
 						"alt": "A camera body, lenses and film rolls laid out on a wooden floor"
 					},
@@ -1613,7 +1613,7 @@
 						"mimeType": "image/webp",
 						"filename": "heather.webp",
 						"meta": {
-							"storageKey": "demo/heather.webp"
+							"storageKey": "demo-heather.webp"
 						},
 						"alt": "Snowy mountains above a still lake under a clear sky"
 					},
@@ -1834,7 +1834,7 @@
 						"mimeType": "image/webp",
 						"filename": "lula.webp",
 						"meta": {
-							"storageKey": "demo/lula.webp"
+							"storageKey": "demo-lula.webp"
 						},
 						"alt": "A hiker walking a forest trail beside a moss-covered rock wall"
 					},
@@ -1935,7 +1935,7 @@
 						"mimeType": "image/webp",
 						"filename": "tent.webp",
 						"meta": {
-							"storageKey": "demo/tent.webp"
+							"storageKey": "demo-tent.webp"
 						},
 						"alt": "A small tent half buried in snow under a gray sky"
 					},
@@ -2037,7 +2037,7 @@
 						"mimeType": "image/webp",
 						"filename": "nikon.webp",
 						"meta": {
-							"storageKey": "demo/nikon.webp"
+							"storageKey": "demo-nikon.webp"
 						},
 						"alt": "A silver film camera with a prime lens on a dark table"
 					},
@@ -2132,7 +2132,7 @@
 						"mimeType": "image/webp",
 						"filename": "crater.webp",
 						"meta": {
-							"storageKey": "demo/crater.webp"
+							"storageKey": "demo-crater.webp"
 						},
 						"alt": "Snow-covered mountains around a deep blue crater lake"
 					},
@@ -2187,7 +2187,7 @@
 						"mimeType": "image/webp",
 						"filename": "nikon.webp",
 						"meta": {
-							"storageKey": "demo/nikon.webp"
+							"storageKey": "demo-nikon.webp"
 						},
 						"alt": "A silver film camera with a prime lens on a dark table"
 					},
@@ -2284,7 +2284,7 @@
 						"mimeType": "image/webp",
 						"filename": "heather.webp",
 						"meta": {
-							"storageKey": "demo/heather.webp"
+							"storageKey": "demo-heather.webp"
 						},
 						"alt": "Snowy mountains above a still lake under a clear sky"
 					},
@@ -2422,7 +2422,7 @@
 						"mimeType": "image/webp",
 						"filename": "analog.webp",
 						"meta": {
-							"storageKey": "demo/analog.webp"
+							"storageKey": "demo-analog.webp"
 						},
 						"alt": "A film camera resting on sand at the edge of the water"
 					}
@@ -2562,7 +2562,7 @@
 						"mimeType": "image/webp",
 						"filename": "avalanche.webp",
 						"meta": {
-							"storageKey": "demo/avalanche.webp"
+							"storageKey": "demo-avalanche.webp"
 						},
 						"alt": "Steep green mountains rising around Avalanche Lake"
 					},
@@ -2586,7 +2586,7 @@
 						"mimeType": "image/webp",
 						"filename": "crater.webp",
 						"meta": {
-							"storageKey": "demo/crater.webp"
+							"storageKey": "demo-crater.webp"
 						},
 						"alt": "Snow-covered mountains around the deep blue water of Crater Lake"
 					},
@@ -2610,7 +2610,7 @@
 						"mimeType": "image/webp",
 						"filename": "heather.webp",
 						"meta": {
-							"storageKey": "demo/heather.webp"
+							"storageKey": "demo-heather.webp"
 						},
 						"alt": "Snowy mountains above Heather Lake under a clear sky"
 					},
@@ -2634,7 +2634,7 @@
 						"mimeType": "image/webp",
 						"filename": "lula.webp",
 						"meta": {
-							"storageKey": "demo/lula.webp"
+							"storageKey": "demo-lula.webp"
 						},
 						"alt": "A hiker on a forest trail beside a mossy rock wall near Lula Lake"
 					},
@@ -2658,7 +2658,7 @@
 						"mimeType": "image/webp",
 						"filename": "tam.webp",
 						"meta": {
-							"storageKey": "demo/tam.webp"
+							"storageKey": "demo-tam.webp"
 						},
 						"alt": "A wooden fence along a grassy ridge trail on Mount Tamalpais"
 					},
@@ -2682,7 +2682,7 @@
 						"mimeType": "image/webp",
 						"filename": "nikon.webp",
 						"meta": {
-							"storageKey": "demo/nikon.webp"
+							"storageKey": "demo-nikon.webp"
 						},
 						"alt": "A silver film camera with a prime lens on a dark table"
 					},
@@ -2709,7 +2709,7 @@
 						"mimeType": "image/webp",
 						"filename": "avalanche.webp",
 						"meta": {
-							"storageKey": "demo/avalanche.webp"
+							"storageKey": "demo-avalanche.webp"
 						},
 						"alt": "Steep green mountains rising around Avalanche Lake"
 					},
@@ -2844,7 +2844,7 @@
 						"mimeType": "image/webp",
 						"filename": "lula.webp",
 						"meta": {
-							"storageKey": "demo/lula.webp"
+							"storageKey": "demo-lula.webp"
 						},
 						"alt": "A hiker on a forest trail beside a mossy rock wall"
 					},
@@ -3224,7 +3224,7 @@
 						"mimeType": "image/webp",
 						"filename": "avatar.webp",
 						"meta": {
-							"storageKey": "demo/avatar.webp"
+							"storageKey": "demo-avatar.webp"
 						},
 						"alt": "Rowan Ellery, in shadow, holding a film camera"
 					},
