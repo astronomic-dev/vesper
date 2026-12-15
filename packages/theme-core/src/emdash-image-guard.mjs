@@ -2,14 +2,14 @@
  * The `/_image` guard for EmDash media, added by `emdashForSite` (./emdash-site.mjs) with order "post" (after EmDash's own middleware has set `locals.emdash`).
  *
  * EmDash's image endpoint serves a media path (`/_emdash/api/media/file/<key>`) from storage only when the key is flat
- * (letters, digits, `.`, `_`, `-`) and the site has storage. Any other media path falls through to Astro's generic
- * endpoint, which fetches the `href` over the network when the build allows its host, on any port (EmDash allows the
- * site's host, and in `astro dev` any host, for media paths). So a host name that also reaches a private service could
- * be fetched through the site.
+ * (letters, digits, `.`, `_`, `-`) and the site has storage. Since EmDash 1.7 it answers 404 to any other media path;
+ * before, such a path went to Astro's generic endpoint, which could fetch it over the network. This guard stays as a
+ * second check, so a media path is never fetched even if a later EmDash passes one on.
  *
- * This guard answers 403 to an image request whose `href` is an EmDash media path, before any endpoint runs, unless:
- * the key is flat, the site has storage (so EmDash serves it from there), and the `href` is on the request's own
- * origin or on a standard port (no other port). Every other image request goes on as before.
+ * It answers 403 to an image request whose `href` is an EmDash media path, before any endpoint runs, unless the key is
+ * flat and the site has storage. The address in `href` does not matter then: EmDash reads the key from storage, and the
+ * address is the one the site was built with, which can have a port the server does not use (a build with
+ * SITE_URL=http://localhost:4321 served on another port). Every other image request goes on as before.
  */
 
 /** The path EmDash serves uploaded media from (`baseUrl` of its local storage). */
@@ -39,7 +39,6 @@ export function refusal(url, storage) {
 	if (!path.startsWith(`${MEDIA_PATH}/`) || !FLAT_KEY.test(path.slice(MEDIA_PATH.length + 1))) return "not a stored media key";
 	if (!storage) return "no media storage";
 	if (target.protocol !== "http:" && target.protocol !== "https:") return "not http(s)";
-	if (target.origin !== url.origin && target.port !== "") return "another port";
 	return undefined;
 }
 

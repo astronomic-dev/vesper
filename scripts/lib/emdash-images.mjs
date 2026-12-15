@@ -1,6 +1,6 @@
 /**
  * EmDash's uploaded photos are really resized. An <img> of an uploaded file (/_emdash/api/media/file/<key>, as written or
- * inside an /_image href) has a srcset with more than one distinct file. Since EmDash 1.5, a photo is resized only when
+ * inside an /_image href) has a srcset with more than one distinct file. On EmDash 1.5 and 1.6, a photo is resized only when
  * the build knew the site's address (src/content/sources/emdash.setup.mjs) and its storage key has no folder; otherwise
  * it is a plain <img> of the full file. Not checked: a photo the kit's Avatar draws itself (its round span holds the
  * <img>), as the kit's Byline and AuthorBox do: they take one file, with no srcset.

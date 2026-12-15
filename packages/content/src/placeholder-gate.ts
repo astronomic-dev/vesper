@@ -30,7 +30,8 @@
  *    the identities, whether this is the hosted demo (`hostedDemo()`), whether the site is live, and the site's origin.
  *    On `stop`, add `gate.stop` to the error's parts and count `gate.count` in the problems; on `bypassed`, print
  *    `gate.warning` (it lists what is left) in place of the usual placeholder and marker blocks. To gate addresses only,
- *    pass `markers: []` (one line).
+ *    pass `markers: []` (one line). A theme whose check also finds demo phone numbers passes them as `phones`
+ *    (Groundcrew); a theme that leaves it out sees no change.
  * 4. Delete any copy of this rule the theme had. Keep the theme's own finders (what counts as a placeholder there).
  * 5. Test it in the theme: sample identity gives a warning; a changed identity with placeholders stops; a changed
  *    identity with markers stops at a real address too; the same with the bypass builds with the warning; no
@@ -83,6 +84,8 @@ export type PlaceholderGateInput = {
 	placeholders: readonly string[];
 	/** Unfilled sample markers the theme's check would only warn about. */
 	markers?: readonly string[];
+	/** Demo phone numbers (555-01xx) the theme's check would only warn about. Optional: most themes do not look for them. */
+	phones?: readonly string[];
 	/** The theme's sample identity, and the site's. */
 	sample: SiteIdentity;
 	identity: SiteIdentity;
@@ -107,10 +110,11 @@ const who = (identity: SiteIdentity) => [identity.name?.trim() ? `"${identity.na
 
 /** The lines the gate prints, shared so every theme says the same thing. */
 export const gateText = {
-	stop: ({ identity, addresses, markers, marker, siteUrlMissing }: { identity: SiteIdentity; addresses: number; markers: number; marker: PlaceholderGateInput["marker"]; siteUrlMissing: boolean }) =>
+	stop: ({ identity, addresses, markers, phones = 0, marker, siteUrlMissing }: { identity: SiteIdentity; addresses: number; markers: number; phones?: number; marker: PlaceholderGateInput["marker"]; siteUrlMissing: boolean }) =>
 		[
 			`Placeholders on your own site: the business name or phone is no longer the sample's (now ${who(identity)}), but some of the sample is still here.`,
 			addresses ? `A form, link or email on example.com reaches no one, so visitors' messages would be lost: set each form's action to the address your form service gave you, and each email to an inbox you read.` : "",
+			phones ? `A demo phone number (555-01xx) rings for no one, so visitors' calls would be lost: put your own number in each place listed.` : "",
 			markers ? `Each ${marker.syntax} marker shows on its page as written: replace it with your real fact (find them with grep -rnF "${marker.grep}" content/).` : "",
 			siteUrlMissing ? `SITE_URL is not set either, so the site does not know its own address yet: set it to your site's address.` : "",
 			`To build anyway (a private preview only), set ${ALLOW_PLACEHOLDERS_ENV}=1.`,
@@ -124,13 +128,13 @@ export const gateText = {
 /**
  * The gate's verdict. `pass` when it has nothing to say (the demo, the sample's identity, nothing left); `stop` with the
  * block to add to the theme's error; `bypassed` with the loud warning to print, which lists what is left. On a live site
- * only the markers count: the theme's check stops the addresses there itself.
+ * only the markers and demo phone numbers count: the theme's check stops the addresses there itself.
  */
-export function placeholderGate({ theme, marker, placeholders, markers = [], sample, identity, demo, live, origin, env }: PlaceholderGateInput): PlaceholderGate {
+export function placeholderGate({ theme, marker, placeholders, markers = [], phones = [], sample, identity, demo, live, origin, env }: PlaceholderGateInput): PlaceholderGate {
 	const addresses = live ? [] : placeholders;
-	const left = [...addresses, ...markers];
+	const left = [...addresses, ...phones, ...markers];
 	if (demo || !left.length || !identityChanged(sample, identity)) return { verdict: "pass" };
 	if (placeholdersAllowed(env)) return { verdict: "bypassed", count: left.length, warning: `${gateText.bypassed(theme, left.length)}\n${list(left)}` };
 	const siteUrlMissing = !origin || isPlaceholderOrigin(origin);
-	return { verdict: "stop", count: left.length, stop: `${gateText.stop({ identity, addresses: addresses.length, markers: markers.length, marker, siteUrlMissing })}\n${list(left)}` };
+	return { verdict: "stop", count: left.length, stop: `${gateText.stop({ identity, addresses: addresses.length, markers: markers.length, phones: phones.length, marker, siteUrlMissing })}\n${list(left)}` };
 }

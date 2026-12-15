@@ -27,7 +27,7 @@ The shared code is in `packages/`. It is part of this repo, so you can change it
 
 ## Site URL
 
-Set your site's public address before you build. The feed, the sitemap, robots.txt, the share images and the newsletter form's hidden links need it. Set the `SITE_URL` environment variable (for example `SITE_URL=https://<your-domain> pnpm build`, with your own domain in place of `<your-domain>`), or edit the `site` line in `astro.config.mjs`. Until you set it, a static build's links point at `https://example.com`, and an EmDash server's use the address the server sees for each request, usually `http://localhost`. On EmDash, set `SITE_URL` (or the `site` line) to your real address before you build: the build makes smaller copies of uploaded photos for that address only, and without it each photo is sent at full size. If the address changes, build again, and run the server with the same `SITE_URL`.
+Set your site's public address before you build. The feed, the sitemap, robots.txt, the share images and the newsletter form's hidden links need it. Set the `SITE_URL` environment variable (for example `SITE_URL=https://<your-domain> pnpm build`, with your own domain in place of `<your-domain>`), or edit the `site` line in `astro.config.mjs`. Until you set it, a static build's links point at `https://example.com`, and an EmDash server's use the address the server sees for each request, usually `http://localhost`. On EmDash, the build keeps this address for links, share images and the admin sign-in. If the address changes, build again, and run the server with the same `SITE_URL`.
 
 ## Sources
 

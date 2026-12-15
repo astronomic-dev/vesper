@@ -32,7 +32,7 @@ const configFileCheck = {
 
 export default defineConfig({
 	// The public URL. The feed, the sitemap, robots.txt and share cards need it. Set SITE_URL, or edit this line, to the
-	// real address before you build: on EmDash the build makes smaller copies of uploaded photos for that address only.
+	// real address before you build: on EmDash the build keeps it for links, share images and the admin sign-in.
 	// If the address changes, build again, and run the server with the same SITE_URL.
 	site: process.env.SITE_URL || "https://example.com",
 	// Static for build-time sources (Markdown), server for per-request ones (EmDash).

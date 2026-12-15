@@ -2,9 +2,9 @@
  * The site's public address for EmDash, one rule for every theme. A theme's src/content/sources/emdash.setup.mjs wraps
  * `emdash(options)` in `emdashForSite(emdash, options)`; its own database, storage and plugin options stay there.
  *
- * Why: EmDash lets Astro's image service resize its uploaded photos only on the host it knows when the site is built
- * (`siteUrl`; Astro bakes the allowed hosts into the build). EmDash reads EMDASH_SITE_URL and SITE_URL itself, but not
- * Astro's `site`, so a site that sets only the `site` line would get full-size photos.
+ * Why: EmDash uses `siteUrl` for its own absolute links, the admin's sign-in and the address in resized photo URLs. It
+ * reads EMDASH_SITE_URL and SITE_URL itself, but not Astro's `site`, so a site that sets only the `site` line would have
+ * no `siteUrl`. (Before EmDash 1.7 such a site also sent full-size photos; now EmDash resizes them on any address.)
  *
  * The rule (emdashSiteUrl):
  * - EMDASH_SITE_URL, then SITE_URL, as set (EmDash would read them itself the same way).

@@ -24,7 +24,7 @@ process.env.VESPER_PER_PAGE = "3";
 /**
  * Test only: EmDash's public URL when it builds (src/content/sources/emdash.setup.mjs), the same as astro.config.mjs's
  * default, so EmDash allows its own media for Astro's image service and an image gets its resized widths on a server
- * build. Since EmDash 1.5, an image whose address the build did not allow is a plain <img> with no srcset.
+ * build. On EmDash 1.5 and 1.6, an image whose address the build did not allow is a plain <img> with no srcset.
  */
 process.env.EMDASH_SITE_URL ??= "https://example.com";
 /**

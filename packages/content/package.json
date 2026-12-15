@@ -30,7 +30,7 @@
   },
   "peerDependencies": {
     "astro": "^7.0.0",
-    "emdash": "^1.6.0"
+    "emdash": "^1.7.1"
   },
   "peerDependenciesMeta": {
     "emdash": {
@@ -40,7 +40,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
     "astro": "^7.5.1",
-    "emdash": "^1.6.0",
+    "emdash": "^1.7.1",
     "typescript": "^6.0.3"
   }
 }
