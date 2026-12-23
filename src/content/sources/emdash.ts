@@ -1,6 +1,7 @@
 /**
  * The EmDash source: maps EmDash collections into the Vesper model.
- * Schema and demo content: seed/seed.json (`pnpm seed:emdash`). Setup: emdash.setup.mjs.
+ * Schema and demo content: seed/seed.json (`pnpm seed:emdash`, on Node only). EmDash's setup wizard makes the schema from
+ * seed/structure.json, and seed/demo.emdash is the demo content for Settings → Transfer. Setup: emdash.setup.mjs.
  *
  * EmDash has no object fields, so the settings EmDash's site settings lack live in a one-entry `profile` collection
  * with flat fields (the newsletter's options are `newsletter_action`, `newsletter_email_name`, `newsletter_honeypot`,

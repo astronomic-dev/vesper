@@ -3,7 +3,7 @@
  * fixture seed laid over it, and the check itself on a seed that names a folder, a missing file or an unknown media id.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { seedMediaProblems } from "../lib/seed-media.mjs";
@@ -16,7 +16,9 @@ test("seed/seed.json: every storage key and uploaded file URL names a demo image
 	assert.deepEqual(seedMediaProblems(read("seed/seed.json"), media, { recursive: true }), []);
 });
 
-test("fixtures/noindex/seed.json: the same, over the demo seed", () => {
+// The fixtures do not ship: a released copy has none.
+const noFixture = !existsSync(new URL("fixtures/noindex/seed.json", root)) && "no fixtures in this copy";
+test("fixtures/noindex/seed.json: the same, over the demo seed", { skip: noFixture }, () => {
 	assert.deepEqual(seedMediaProblems(read("fixtures/noindex/seed.json"), media, { name: "fixture", base: read("seed/seed.json"), recursive: true }), []);
 });
 

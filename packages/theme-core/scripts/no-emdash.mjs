@@ -1,8 +1,8 @@
 /**
  * The no-emdash runner (a theme's `pnpm test:no-emdash`).
  *
- * Proves a Markdown build does not need `emdash`, `@emdash-cms/*` or
- * `@astrojs/node` (ADR 0003, blocker 1):
+ * Proves a Markdown build does not need `emdash`, `@emdash-cms/*`,
+ * `@astrojs/node`, `@astrojs/cloudflare` or `wrangler` (ADR 0003, blocker 1):
  *   1. Static: astro.config.mjs and everything it imports at top level, plus
  *      the markdown source's setup file, import none of them.
  *   2. Build: CONTENT_SOURCE=markdown under a guard that fails on any

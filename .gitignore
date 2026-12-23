@@ -6,10 +6,16 @@ uploads
 data.db
 data.db-*
 
+# Local D1, R2 and KV (`astro dev` and `wrangler dev` with EmDash on Cloudflare)
+.wrangler
+
 # Environment
 .env
 .env.*
 !.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
 dist-*/
 
 # Test-only content the test runners copy in for one build

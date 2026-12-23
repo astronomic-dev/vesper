@@ -19,9 +19,13 @@
     "./feeds": "./src/feeds.ts",
     "./jsonld": "./src/jsonld.ts",
     "./share": "./src/share.ts",
+    "./share-workers": "./src/share-workers.mjs",
     "./middleware": "./src/middleware.ts",
+    "./emdash-host": "./src/emdash-host.mjs",
     "./emdash-site": "./src/emdash-site.mjs",
     "./emdash-image-guard": "./src/emdash-image-guard.mjs",
+    "./public-files": "./src/public-files.mjs",
+    "./public-files/virtual": "./src/public-files-virtual.d.ts",
     "./components/*": "./src/components/*",
     "./scripts/*": "./scripts/*"
   },
@@ -38,6 +42,8 @@
     "@astronomic/content": "workspace:*",
     "@astronomic-dev/ui": "workspace:*",
     "@resvg/resvg-js": "^2.6.2",
+    "@resvg/resvg-wasm": "2.6.2",
+    "harfbuzzjs": "0.10.0",
     "pagefind": "^1.5.2",
     "satori": "0.35.0"
   },

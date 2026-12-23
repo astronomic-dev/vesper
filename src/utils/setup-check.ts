@@ -8,25 +8,17 @@
  * seen each value and every refused one is reported, and the posts, for their SEO canonicals. Every collection is also
  * scanned for markers. The Markdown source leaves drafts out of a build and lists them in dev.
  *
- * `publicFile` looks a site path up in the project's public/ folder: a build and `astro dev` run from the project
- * root, in Node.
+ * What it needs to know about the project comes from the build (astro.config.mjs), not from the disk or the shell: in
+ * `astro dev` on Cloudflare it runs in a Worker, which sees neither.
  */
-import { existsSync, statSync } from "node:fs";
 import type { MenuItem } from "@astronomic/content";
-import { join, normalize, sep } from "node:path";
 import { linkProblems } from "../content/links";
 import type { CollagePhoto, Job, Page, Post, Project, Settings, Talk, UsesItem } from "../content/model";
 import { testConfigNotice } from "./config";
-import { checkSetup, hostedDemo, identityOf, setupMode as mode, setupProblems, siteIsLive, testSettingsNotice } from "./setup";
+import { checkSetup, HOSTED_DEMO, identityOf, setupMode as mode, setupProblems, siteIsLive, testSettingsNotice } from "./setup";
 
 /** The theme's social icon ids (src/icons/*.svg, as Icon.astro reads them). */
 const ICONS = Object.keys(import.meta.glob("../icons/*.svg", { query: "?url", import: "default" })).map((path) => path.replace(/^\.\.\/icons\/|\.svg$/g, ""));
-
-function publicFile(path: string) {
-	const dir = join(process.cwd(), "public");
-	const file = normalize(join(dir, path.split(/[?#]/)[0]));
-	return file.startsWith(dir + sep) && existsSync(file) && statSync(file).isFile();
-}
 
 let once: Promise<void> | undefined;
 /** True once a static build's check has passed: later pages need not read the settings again. */
@@ -67,6 +59,8 @@ async function run(content: CheckedContent, settings: Settings, origin: string) 
 		content.jobs.list(),
 		...MENUS.map((name) => content.menu(name)),
 	]);
+	// Imported at each check, so `astro dev` sees a file added to public/ since.
+	const { isPublicFile } = await import("virtual:astronomic/public-files");
 	const menus = Object.fromEntries(MENUS.map((name, i) => [name, menuLists[i] as MenuItem[]]));
 	const entries = Object.entries({ posts, projects, pages }).flatMap(([name, items]) => items.map((e) => ({ at: `${name}/${e.slug}`, seo: e.seo })));
 	const contentLinks = [
@@ -79,12 +73,13 @@ async function run(content: CheckedContent, settings: Settings, origin: string) 
 		...jobs.map((j) => ({ at: `jobs/${j.slug}.link`, href: j.link })),
 		...photos.map((c) => ({ at: `collage/${c.slug}.link`, href: c.link })),
 	];
-	checkSetup(setupProblems(settings, { photos, pages, posts, projects, talks, uses, jobs, publicFile, links: linkProblems(), icons: ICONS, menus, entries, contentLinks }), {
+	checkSetup(setupProblems(settings, { photos, pages, posts, projects, talks, uses, jobs, publicFile: isPublicFile, links: linkProblems(), icons: ICONS, menus, entries, contentLinks }), {
 		sampleContent: settings.sampleContent,
 		live: siteIsLive(origin),
 		identity: identityOf(settings),
-		demo: hostedDemo(),
+		demo: HOSTED_DEMO,
 		origin,
+		env: { ASTRONOMIC_ALLOW_PLACEHOLDERS: import.meta.env.ASTRONOMIC_ALLOW_PLACEHOLDERS },
 		mode,
 		warn: (text) => {
 			if (mode === "dev" && text === lastWarning) return;

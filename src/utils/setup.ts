@@ -24,10 +24,10 @@ import type { MenuItem } from "@astronomic/content";
 import type { NewsletterOptions, Settings } from "../content/model";
 import { strings } from "../theme.strings";
 import { getConfig } from "./config";
-import { hostedDemo, hostOf, isPlaceholderEmail, isPlaceholderLink, isPlaceholderUrl, isPlaceholderValue, liveServer, placeholderHost, type SetupMode, setupMode, warnOnce } from "./placeholders";
+import { HOSTED_DEMO, hostOf, isPlaceholderEmail, isPlaceholderLink, isPlaceholderUrl, isPlaceholderValue, liveServer, placeholderHost, type SetupMode, setupMode, warnOnce } from "./placeholders";
 import { identityChanged, placeholderGate, type SiteIdentity } from "@astronomic/content/placeholder-gate";
 
-export { hostedDemo, isPlaceholderEmail, type SetupMode, setupMode };
+export { HOSTED_DEMO, isPlaceholderEmail, type SetupMode, setupMode };
 
 /** Who the sample content says the site is (content/site.json): while the name is this, placeholders only warn. The sample has no phone, so the name alone counts. */
 export const SAMPLE_IDENTITY: SiteIdentity = { name: "Rowan Ellery" };
@@ -137,7 +137,7 @@ export function isRealOrigin(origin: string | undefined): boolean {
  * its address says: it runs no check, and may not know its address (no SITE_URL, behind a proxy), and a real visitor's
  * email must never be dropped as a demo's.
  */
-export const siteIsLive = (origin: string, server = setupMode === "production", root?: string) => !hostedDemo(root) && (server || isRealOrigin(origin));
+export const siteIsLive = (origin: string, server = setupMode === "production", demo = HOSTED_DEMO) => !demo && (server || isRealOrigin(origin));
 
 // ---------------------------------------------------------------------------
 // Forms

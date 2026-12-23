@@ -1,0 +1,19 @@
+// A Markdown build on Cloudflare: only files, with no Worker and no database. Build first (`pnpm build`), then in this folder:
+//
+//   pnpm exec wrangler deploy --config wrangler.static.jsonc
+//
+// EmDash uses wrangler.jsonc.
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	// Your site's name on Cloudflare. Keep it different from the name in wrangler.jsonc: a deploy replaces the site with
+	// the same name.
+	"name": "vesper",
+	"compatibility_date": "2026-11-01",
+	// Stops here when dist/ is not a static build, such as after an EmDash build.
+	"build": { "command": "node scripts/check-static.mjs" },
+	"assets": {
+		"directory": "./dist",
+		// An address with no page shows dist/404.html.
+		"not_found_handling": "404-page"
+	}
+}

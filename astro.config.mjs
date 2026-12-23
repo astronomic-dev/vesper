@@ -1,9 +1,11 @@
+import { existsSync } from "node:fs";
 import { satteri } from "@astrojs/markdown-satteri";
 import react from "@astrojs/react";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
 import { contentSource } from "@astronomic/content/astro";
 import { contentTests, privateResponses } from "@astronomic/theme-core/astro";
+import { publicFiles } from "@astronomic/theme-core/public-files";
 import { astronomicSystem } from "@astronomic-dev/ui/system";
 import { searchSetup } from "./src/search/setup.mjs";
 
@@ -33,7 +35,7 @@ const configFileCheck = {
 export default defineConfig({
 	// The public URL. The feed, the sitemap, robots.txt and share cards need it. Set SITE_URL, or edit this line, to the
 	// real address before you build: on EmDash the build keeps it for links, share images and the admin sign-in.
-	// If the address changes, build again, and run the server with the same SITE_URL.
+	// If the address changes, build and deploy again. On Node, also run the server with the same SITE_URL.
 	site: process.env.SITE_URL || "https://example.com",
 	// Static for build-time sources (Markdown), server for per-request ones (EmDash).
 	output: content.output,
@@ -73,7 +75,9 @@ export default defineConfig({
 	vite: {
 		plugins: [
 			tailwindcss(),
-			// `pnpm test:no-emdash` fails the build on any EmDash / @astrojs/node import.
+			// The setup check asks it if the CV is in public/ (src/utils/setup-check.ts).
+			publicFiles(),
+			// `pnpm test:no-emdash` fails the build on any EmDash or host adapter import.
 			...(process.env.CONTENT_FORBID ? [(await import("@astronomic/theme-core/scripts/forbid.mjs")).forbidPlugin()] : []),
 		],
 		resolve: { alias: { ...content.alias, ...search.alias } },
@@ -81,6 +85,11 @@ export default defineConfig({
 		// settings (src/utils/setup.ts), VESPER_PER_PAGE a smaller page size (src/utils/routes.ts). Empty by default.
 		define: {
 			...content.define,
+			// The hosted demo's copy (src/demo-brand, which no buyer's copy has), and the switch that lets a build with
+			// placeholders run. Both are read here, once: a Cloudflare Worker sees no project folder and no shell.
+			// The first is not on import.meta.env: a variable with its name, in the shell or in .env, would replace it there.
+			__VESPER_HOSTED_DEMO__: JSON.stringify(existsSync(new URL("./src/demo-brand", import.meta.url))),
+			"import.meta.env.ASTRONOMIC_ALLOW_PLACEHOLDERS": JSON.stringify(process.env.ASTRONOMIC_ALLOW_PLACEHOLDERS ?? ""),
 			"import.meta.env.VESPER_CONFIG": JSON.stringify(process.env.VESPER_CONFIG ?? ""),
 			"import.meta.env.VESPER_SETTINGS": JSON.stringify(process.env.VESPER_SETTINGS ?? ""),
 			"import.meta.env.VESPER_PER_PAGE": JSON.stringify(process.env.VESPER_PER_PAGE ?? ""),
@@ -89,6 +98,8 @@ export default defineConfig({
 		// mid-load (which mixes React chunks and breaks hooks on first visit).
 		optimizeDeps: {
 			include: ["react", "react-dom", "react-dom/client"],
+			// Only a static build has this module, so on EmDash the search for packages to pre-bundle would stop at it.
+			exclude: ["virtual:astronomic-search/assets"],
 		},
 	},
 	devToolbar: { enabled: false },

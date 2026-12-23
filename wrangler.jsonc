@@ -1,0 +1,28 @@
+// EmDash on Cloudflare: the Worker, its database and its files. Only an EmDash build reads this file
+// (CONTENT_SOURCE=emdash). To put a Markdown build online, use wrangler.static.jsonc.
+//
+// There are no ids here. The first deploy makes the database, the bucket and the store, and connects them by name.
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	// The Worker's name. The database and the bucket have names of their own, so change all three for your site.
+	// Keep it different from the name in wrangler.static.jsonc: a deploy replaces the site with the same name.
+	"name": "vesper-emdash",
+	"main": "./src/worker.ts",
+	"compatibility_date": "2026-11-01",
+	"compatibility_flags": ["nodejs_compat"],
+	// The Worker has no address of its own, only your domain: add a "routes" line for it. Lock the domain with Cloudflare
+	// Access before the first deploy. Any other address would be an open door to the setup wizard.
+	"workers_dev": false,
+	"preview_urls": false,
+	// Each minute: EmDash's timed work, such as scheduled posts.
+	"triggers": { "crons": ["* * * * *"] },
+	// The content. Keep the binding "DB": the build looks for it.
+	"d1_databases": [{ "binding": "DB", "database_name": "vesper-emdash" }],
+	// The uploaded photos and files. Keep the binding "MEDIA": the build looks for it.
+	"r2_buckets": [{ "binding": "MEDIA", "bucket_name": "vesper-emdash-media" }],
+	// Who is signed in to the admin.
+	"kv_namespaces": [{ "binding": "SESSION" }],
+	// Makes the smaller sizes of a photo.
+	"images": { "binding": "IMAGES" },
+	"observability": { "enabled": true }
+}

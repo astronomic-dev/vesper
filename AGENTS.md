@@ -18,12 +18,14 @@ pnpm dev             # dev server at http://localhost:4321 (Markdown source)
 pnpm build           # Markdown: a static site in dist/ with the search index in dist/_search/
 pnpm preview         # serve the build (Markdown: site search works here; it is empty in dev)
 pnpm check           # astro check: type-check
-pnpm seed:emdash     # EmDash: load the schema, SEO values and demo images into ./data.db (--reset starts over)
-pnpm start           # EmDash: run the server build (node ./dist/server/entry.mjs)
+CONTENT_SOURCE=emdash pnpm dev   # EmDash on Cloudflare, run on this computer (no account; data in .wrangler/state)
+pnpm seed:emdash     # EmDash on Node only: load the demo content into ./data.db and uploads/ (--reset starts over)
+pnpm start           # EmDash on Node only: run the server build (node ./dist/server/entry.mjs)
 pnpm test:units      # the theme's unit tests
 pnpm test:adapter    # build the selected source and check its content and pages
 pnpm test:parity     # build every source and compare content and pages
 pnpm test:no-emdash  # a Markdown build needs no EmDash package
+pnpm test:cloudflare # run the EmDash site as a Worker on this computer with the demo content (no account)
 pnpm test:skins      # each accent's values and contrast in every look
 pnpm test:system     # the /system pages: off in a build by default, on with ASTRONOMIC_SYSTEM=1
 ```
@@ -35,7 +37,10 @@ Most of the layout you can read from the project. These are the parts that are e
 | Path | What it holds |
 | --- | --- |
 | `content/site.json` | Your profile and settings in the Markdown source: name, role, avatar, socials, Now line, newsletter form, `cvFile`, `sampleContent`. The look is in `src/theme.config.ts` |
-| `seed/` | EmDash's schema and demo content, used by `pnpm seed:emdash`. It shares only the images in `content/media/` with `content/`: a text change in one does not reach the other |
+| `wrangler.jsonc`, `src/worker.ts` | EmDash on Cloudflare: the Worker, its bindings (`DB`, `MEDIA`, `SESSION`, `IMAGES`) and its Cron Trigger. Keep the binding names. Never put a static-files config in `wrangler.jsonc` |
+| `wrangler.static.jsonc` | A Markdown build on Cloudflare: only the files in `dist/` |
+| `src/content/sources/emdash.setup.mjs` | EmDash's setup, with the host choice: `"cloudflare"` (the default) or `"node"` |
+| `seed/` | EmDash's schema and demo content. `seed.json` and `seo.json` are for `pnpm seed:emdash` (Node) and the tests. `structure.json` is what EmDash's setup page loads. `demo.emdash` is the demo content for the admin's import. The folder shares only the images in `content/media/` with `content/`: a text change in one does not reach the other |
 | `src/theme.strings.ts` | Every word the theme writes itself |
 | `src/search/` | Site search, one folder per kind of build (`static`: Markdown, `emdash`, `request`: any other server source). `src/search/setup.mjs` picks the folder, and pages import its parts as `astronomic:search/*` |
 
@@ -44,27 +49,36 @@ Most of the layout you can read from the project. These are the parts that are e
 ## Content: Markdown or EmDash
 
 - **Markdown (default).** Edit the files in `content/`. Images go in `content/media/`. The build is a static site.
-- **EmDash.** Run `pnpm seed:emdash` once. Then change `"markdown"` to `"emdash"` in the `contentSource(...)` line of `astro.config.mjs` (or use `CONTENT_SOURCE=emdash` for one run), then `pnpm dev`. The admin is at `http://localhost:4321/_emdash/admin`. The site title and tagline are EmDash's site settings; the rest are in the one-entry "Profile" collection. Setting names there are snake case (`now_status`, `cv_file`). Data lives in `data.db` and `uploads/`. The build is a Node server app; run it with `pnpm start`.
+- **EmDash.** Change `"markdown"` to `"emdash"` in the `contentSource(...)` line of `astro.config.mjs` (or use `CONTENT_SOURCE=emdash` for one run), then `pnpm dev`. The admin is at `http://localhost:4321/_emdash/admin`. The site title and tagline are under **Settings → General**; the rest are in the one-entry "Profile" collection. Setting names there are snake case (`now_status`, `cv_file`).
+- **EmDash on Cloudflare (the default host).** Content is in D1, uploads in R2, sign-ins in KV. `pnpm dev` keeps local copies in `.wrangler/state`. A new site is empty, and the admin starts with a setup page. For the demo content, choose **Import an existing EmDash site** there, or **Settings → Transfer** later, and pick `seed/demo.emdash`. The import needs a site with no entries and cannot be undone.
+- **EmDash on Node.** Set `EMDASH_HOST=node`, or change the default in `src/content/sources/emdash.setup.mjs`. Run `pnpm seed:emdash` before the first start. Content is in `data.db`, uploads in `uploads/`. Build, then run it with `pnpm start`.
 - To add a field, change `src/content/model.ts` first, then map it in every source in `src/content/sources/`, then run `pnpm test:adapter` and `pnpm test:parity`.
 
-Set the public URL with `SITE_URL` (or the `site` line in `astro.config.mjs`) before a real build. The feed, sitemap, robots.txt, share images and the newsletter form's hidden links use it. On EmDash, the build keeps this address for links, share images and the admin sign-in. If the address changes, build again, and run the server with the same `SITE_URL`. Set it when the server runs (`SITE_URL=https://<your-domain> pnpm start`): without it, links use the address the server sees for each request (`http://localhost:<port>` unless `security.allowedDomains` names the domain) and the log has one line.
+Set the public URL with `SITE_URL` (or the `site` line in `astro.config.mjs`) before a real build. The feed, sitemap, robots.txt, share images and the newsletter form's hidden links use it. On EmDash, the build keeps this address for links, share images and the admin sign-in, so set the final address before the build and before the owner's first sign-in. The owner's passkey works only on that address: before a change, read https://astronomic.dev/docs/vesper/deploy#change-the-address. On Node, also set it when the server runs (`SITE_URL=https://www.example.com pnpm start`, with the owner's address).
+
+## Deploy
+
+- **Markdown:** `pnpm build`, then `pnpm exec wrangler deploy --config wrangler.static.jsonc`. Always pass `--config`: `wrangler.jsonc` is for EmDash. Any static host works too.
+- **EmDash on Cloudflare** needs the Workers Paid plan. Follow https://astronomic.dev/docs/vesper/deploy#emdash-on-cloudflare. Until the first admin exists, any visitor to the setup page can become the owner, so lock the address with Cloudflare Access before the first deploy, as the guide shows. Use Worker, database and bucket names that are new in the account: a deploy replaces or connects to what already has the name. In `wrangler.jsonc`, add `routes` with the owner's domain. Leave `workers_dev` and `preview_urls` at `false`: they keep the Worker's other addresses off. For a second site or a new address, work in a copy and delete `database_id` and the KV `id`, or it uses the first site's database.
+- **EmDash on Node:** https://astronomic.dev/docs/vesper/deploy#emdash-on-node. Keep strangers off the address until the first admin exists.
+- A deploy changes the owner's live site. Ask before you run one.
 
 ## Search
 
 - **Opens from** the footer's Search link, the form on `/articles`, mod+K and `/`. The footer link also loads the dialog in a Markdown build, so keep it on every page. `/search` is the results page; keep it working with JavaScript off.
 - **Markdown.** The build reads the built pages into `dist/_search/`. `src/search/static/integration.mjs` sets which pages. Draft and `noindex` entries and pages that are off are left out.
 - **EmDash.** `src/content/sources/emdash.setup.mjs` sets up the search plugin (there is nothing to install), with the options `searchPluginOptions` in `src/content/search-scope.ts` makes from `src/theme.config.ts`. They must be plain JSON. To search a collection you add, add it to `SEARCH_COLLECTIONS` and `SEARCH_ROUTES` there and to `searched` in `src/content/sources/emdash.ts`. `HIT_LIST_FIELDS` there names the talk and uses fields that find `/speaking` and `/uses`, and `KEYWORD_TAXONOMIES` the taxonomies that find a post. The rest of the settings are on the admin's **Search** page. A change to the options reaches the index at the next content change, at the nightly build or with **Rebuild now** there, after a deploy.
-- **EmDash limit.** The dialog finds `/speaking` and `/uses` by their `pages` entries, not by each talk's or item's title.
-- **EmDash on Cloudflare** (not set up here) needs Workers Paid, EmDash's Worker entry and a Cron Trigger: https://astronomic.dev/docs/search/install-emdash#cloudflare.
+- **EmDash results.** A talk's title finds `/speaking`, and a uses item's name finds `/uses`. The result is the page, not the talk or the item. With JavaScript off, `/search` does not find a post by its category or tags.
+- **EmDash on Cloudflare.** The index is built on the Cron Trigger in `wrangler.jsonc`, through `src/worker.ts`. Keep both. It needs the Workers Paid plan.
 
 ## Settings, looks and colors
 
 - **The look** is `src/theme.config.ts`, for both sources. An unknown id stops `pnpm check`, `pnpm dev` and every build.
 - **Look** (colors, fonts and photo treatment): `clear`, `field`, `trail`, each in `src/styles/looks/`. **Accent** (links, buttons, focus ring, small accent text): `glacier`, `moss`, `alpenglow`, `dusk`, each in `src/styles/accents/`. Run `pnpm test:skins` after any change there.
 - **Pages:** `pages` turns `projects`, `speaking`, `uses` and `now` on or off everywhere (nav, footer, sitemap, search, feed).
-- **The setup check** runs on `pnpm build` (Markdown) and `pnpm dev`. It stops on a collage of the wrong size (0, 4, 5 or 6 photos), bad links, unsafe form fields, an empty alt text, placeholder addresses unless `sampleContent` is on and `SITE_URL` is not a real address, and `[[fill in: …]]` markers in the text of a page, post, project, talk, uses item, job or collage photo unless `sampleContent` is on. With it on, the build warns about each marker, whatever `SITE_URL` says. Placeholder addresses are an address on `example.com`, its subdomains or `.example` (settings, menus, and the links of projects, talks, uses items, jobs and collage photos), and a profile site's home page as a social link (`https://github.com`, with no username). Fix the setting; do not turn the check off.
-- **Own name, sample addresses.** Once `name` in `content/site.json` is no longer the sample's (Rowan Ellery), a static build or `astro dev` stops on any placeholder address or `[[fill in: …]]` marker left, even with `sampleContent` on, with or without `SITE_URL`. `ASTRONOMIC_ALLOW_PLACEHOLDERS=1` lets a private preview build, with a warning that the newsletter form and email reach no one. Never set it for a live build or as a default. A production EmDash server runs no check: it hides the form and email on placeholder addresses instead.
-- **The newsletter form.** A `newsletterAction` on a placeholder address sends nothing on a site that is not live: it says "This is a demo, so nothing was sent." A real `SITE_URL` stops a static build on that address. A production EmDash server always counts as live, so that form does not show: the card becomes "Follow by RSS", and the server log names the setting. Set a real address before launch.
+- **The setup check** runs on `pnpm build` (Markdown) and `pnpm dev`. It stops on a collage of the wrong size (0, 4, 5 or 6 photos), bad links, unsafe form fields, an empty alt text, placeholder addresses unless `sampleContent` is on and `SITE_URL` is not a real address, and `[[fill in: …]]` markers in the text of a page, post, project, talk, uses item, job or collage photo unless `sampleContent` is on. The next point limits what `sampleContent` allows. Placeholder addresses are an address on `example.com`, its subdomains or `.example` (settings, menus, and the links of projects, talks, uses items, jobs and collage photos), and a profile site's home page as a social link (`https://github.com`, with no username). Fix the setting; do not turn the check off.
+- **Own name, sample addresses.** Once `name` or `title` in `content/site.json` (EmDash: the Profile name or the Site Title) is no longer the sample's (Rowan Ellery), a static build or `astro dev` stops on any placeholder address or `[[fill in: …]]` marker left, even with `sampleContent` on, with or without `SITE_URL`. `ASTRONOMIC_ALLOW_PLACEHOLDERS=1` lets a private preview build (with `sampleContent` on and no real `SITE_URL`), with a warning that the newsletter form and email reach no one. Never set it for a live build or as a default. A live EmDash site, on Cloudflare or on Node, runs no check: it hides the form and email on placeholder addresses instead.
+- **The newsletter form.** A `newsletterAction` on a placeholder address sends nothing on a site that is not live: it says "This is a demo, so nothing was sent." A real `SITE_URL` stops a static build on that address. A live EmDash site counts as live whatever its address, so that form does not show: the card becomes "Follow by RSS", and the site's log names the setting. Set a real address before launch.
 
 ## Rules to keep
 
@@ -74,11 +88,12 @@ Set the public URL with `SITE_URL` (or the `site` line in `astro.config.mjs`) be
 - Use the components in `packages/ui` and `src/components/` before writing new markup. Components take plain props, never CMS objects.
 - Pages read content only through `src/content/`. Never import EmDash in pages or components, so the Markdown build keeps working.
 - Links in settings and content must be `https:` URLs or site paths (`#`, `mailto:` and `tel:` also work in content links).
-- The privacy page (`content/pages/privacy.md`) is a template. Fill each `[[fill in: …]]` marker with the owner's real facts; never invent them.
+- The privacy page (`content/pages/privacy.md`; EmDash: the `privacy` entry in Pages) is a template. Fill each `[[fill in: …]]` marker with the owner's real facts; never invent them.
 
 ## Check your work
 
 1. `pnpm check`, `pnpm test:units` and `pnpm build` pass.
 2. After content or model changes: `pnpm test:adapter` and `pnpm test:parity`.
 3. After look or color changes: `pnpm test:skins`.
-4. Open the changed pages in `pnpm dev` in light and dark mode, at phone width, and with reduced motion on.
+4. After changes to the EmDash setup, `wrangler.jsonc` or packages: `pnpm test:cloudflare`. It looks for the demo's pages; the lists are in `scripts/test-cloudflare.mjs`.
+5. Open the changed pages in `pnpm dev` in light and dark mode, at phone width, and with reduced motion on.

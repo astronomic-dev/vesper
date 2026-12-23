@@ -23,14 +23,21 @@
  * and removed by `cleanup()`. The project's own content/, data.db and
  * uploads are never changed.
  *
- * `hostedDemo`: builds and servers run as the hosted demo's copy, in any copy. A theme's `hostedDemo()` looks for the
- * `src/demo-brand` folder, which a released copy does not have. There a static build at no address is a demo and a
- * production server is live, so the sources differ by design; a test that compares them needs both to be one thing.
+ * `hostedDemo`: builds and servers run as the hosted demo's copy, in any copy. A theme is the hosted demo when it has the
+ * `src/demo-brand` folder, which a released copy does not have. Some themes look for it when they build (Vesper,
+ * Groundcrew) and some when they run, so the folder is there for both. In a released copy a static build at no address
+ * is a demo and a production server is live, so the sources differ by design; a test that compares them needs both to
+ * be one thing.
  * So only such a test asks for it (a theme's `test-parity.mjs`). Every other runner builds the copy as it is: the repo's
  * own theme as the hosted demo (it has the folder), a buyer's copy as that buyer's site. `runAdapter` refuses the option.
  * When the folder is missing, the harness makes an empty one for the run and removes it at the end, on an error or
  * Ctrl-C too. A run stopped hard can leave it: delete an empty `src/demo-brand`, or that copy's site counts as a demo.
  * No setting or environment variable does this, so nothing in a site's own code or its `.env` can turn it on.
+ *
+ * EmDash's host: every command, build and server runs with EMDASH_HOST=node, over the shell's value, as the tests keep
+ * EmDash's content in SQLite. A runner for another host asks for it in its own `env` (`{ EMDASH_HOST: "cloudflare" }`).
+ * The shell's EMDASH_UPLOADS_DIR is dropped when this file loads, so EmDash reads the project's `uploads/`, where the
+ * fixtures go. A runner with a folder of its own sets it after that, or in its `env`.
  */
 import { spawn, spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, rmSync } from "node:fs";
@@ -45,6 +52,10 @@ const SERVE_HOOK = new URL("./serve-hook.mjs", import.meta.url).href;
 const SERVE_HOOK_FD = 3;
 /** How long a build's server has to listen. */
 const SERVE_TIMEOUT = 30_000;
+/** EmDash on Node, with SQLite: set over the shell's environment, under a caller's own `env` (see the top of this file). */
+const NODE_HOST = { EMDASH_HOST: "node" };
+// The shell's, for every child of this process, also one a runner starts itself (see the top of this file).
+delete process.env.EMDASH_UPLOADS_DIR;
 
 // One registry for every harness in the process, so one signal handler stops them all.
 const children = new Set();
@@ -247,10 +258,10 @@ export function createHarness({ root, port = Number(process.env.CONTENT_TEST_POR
 		return dir;
 	}
 
-	/** Run a command; resolves to its exit code. Output streams to the terminal. */
+	/** Run a command, with `env` over this process's environment and EmDash's host; resolves to its exit code. Output streams to the terminal. */
 	function run(cmd, args, env = {}) {
 		return new Promise((resolve) => {
-			const child = spawn(cmd, args, { cwd, stdio: "inherit", env: { ...process.env, ...env } });
+			const child = spawn(cmd, args, { cwd, stdio: "inherit", env: { ...process.env, ...NODE_HOST, ...env } });
 			children.add(child);
 			child.on("exit", (code, signal) => {
 				children.delete(child);
@@ -349,7 +360,7 @@ export function createHarness({ root, port = Number(process.env.CONTENT_TEST_POR
 	/**
 	 * Serve a build: the Node server if it has one, else its static files. The answers come from that server only.
 	 * A Node server's standard output is dropped, unless `stdout` says where it goes (as in `stdio`); its errors go to
-	 * this process's. `env` is set over this process's environment and the fixtures'.
+	 * this process's. `env` is set over this process's environment, EmDash's host and the fixtures'.
 	 */
 	async function serve(outDir, { stdout = "ignore", env = {} } = {}) {
 		if (await portInUse(port)) throw new Error(portTaken);
@@ -361,7 +372,7 @@ export function createHarness({ root, port = Number(process.env.CONTENT_TEST_POR
 			const child = spawn(process.execPath, ["--import", SERVE_HOOK, entry], {
 				cwd,
 				// The checks read one fixed address. A server with no SITE_URL would use each request's instead (publicOrigin).
-				env: { SITE_URL: builtSites.get(outDir) || "https://example.com", ...process.env, ...fixtureEnv(), ...env, PORT: String(port), HOST: "127.0.0.1" },
+				env: { SITE_URL: builtSites.get(outDir) || "https://example.com", ...process.env, ...NODE_HOST, ...fixtureEnv(), ...env, PORT: String(port), HOST: "127.0.0.1" },
 				stdio: ["ignore", stdout, "inherit", "pipe"],
 			});
 			children.add(child);

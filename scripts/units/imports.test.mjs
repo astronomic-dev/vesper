@@ -8,7 +8,8 @@
  *   path to it): everything else reads content only through `~/content`.
  * - Only the collection configs (src/content.config.ts, src/live.config.ts) and files under src/content/ import
  *   Astro's collections (`astro:content`) or the live loaders (`astronomic:content/live`), which hand out whole entries.
- * - No file outside src/content/sources/ names an EmDash package (`emdash`, `@emdash-cms/*`,
+ * - Only src/worker.ts (EmDash's own Worker, which wrangler.jsonc starts) names `@emdash-cms/cloudflare/worker`. No other
+ *   file outside src/content/sources/ names an EmDash package (`emdash`, `@emdash-cms/*`,
  *   `@astronomic/content/emdash`), so a Markdown build never loads one (`pnpm test:no-emdash` checks the build).
  * - Only the config's reader (src/utils/config.ts) imports the buyer's config file (src/theme.config.ts), in any form:
  *   every other file gets the choices from `getConfig(settings)`, so a later CMS setting reaches them all.
@@ -28,6 +29,8 @@ const COLLECTIONS = ["astro:content", "astronomic:content/live"];
 const COLLECTION_READERS = ["content.config.ts", "live.config.ts"];
 const inContent = (path) => path.startsWith("content/");
 const EMDASH = /^(emdash(\/|$)|@emdash-cms\/|@astronomic\/content\/emdash(\/|$))/;
+/** The Worker's entry file. No page or component imports it. */
+const WORKER = { path: "worker.ts", names: "@emdash-cms/cloudflare/worker" };
 const CONFIG_FILE = /^theme\.config(\.ts)?$/;
 const CONFIG_READER = "utils/config.ts";
 /** The paid kit package's name, in parts (so no file in the theme spells it). */
@@ -67,7 +70,7 @@ export function importProblems(files) {
 			if (spec === SOURCE && !SOURCE_READERS.includes(path)) problems.push(`${path}: imports ${SOURCE}`);
 			if (/^content\/sources(\/|\.|$)/.test(target(path, spec) ?? "") && !inContent(path)) problems.push(`${path}: imports the source file ${spec}`);
 			if (COLLECTIONS.includes(spec) && !COLLECTION_READERS.includes(path) && !inContent(path)) problems.push(`${path}: imports ${spec}`);
-			if (EMDASH.test(spec) && !path.startsWith("content/sources/")) problems.push(`${path}: names ${spec}`);
+			if (EMDASH.test(spec) && !path.startsWith("content/sources/") && !(path === WORKER.path && spec === WORKER.names)) problems.push(`${path}: names ${spec}`);
 			if (CONFIG_FILE.test(target(path, spec) ?? "") && path !== CONFIG_READER) problems.push(`${path}: imports the config file ${spec}`);
 		}
 	}
@@ -89,6 +92,9 @@ test("the rules catch each break", () => {
 		["pages/x.astro", 'import { getEmDashCollection } from "emdash";'],
 		["components/x.astro", 'import Image from "emdash/ui";'],
 		["utils/x.ts", 'import type { X } from "@emdash-cms/auth";'],
+		// The Worker's entry names one module, and only there.
+		["utils/x.ts", 'export { EmDashWorker } from "@emdash-cms/cloudflare/worker";'],
+		["worker.ts", 'import { d1 } from "@emdash-cms/cloudflare";'],
 		["content/index.ts", 'import Head from "@astronomic/content/emdash/Head.astro";'],
 		// Every form of the source, everywhere outside its two readers.
 		["content/snapshot.route.ts", 'export * from "astronomic:content/source";'],
@@ -116,6 +122,7 @@ test("the rules catch each break", () => {
 	];
 	for (const [path, text] of cases) assert.ok(importProblems([{ path, text }]).length > 0, `${path}: ${text}`);
 	const fine = [
+		["worker.ts", 'export { EmDashWorker as default } from "@emdash-cms/cloudflare/worker";'],
 		["content/index.ts", 'import source from "astronomic:content/source";'],
 		["content/conformance.route.ts", 'import source from "astronomic:content/source";'],
 		["pages/x.astro", 'import { useContent } from "~/content";'],

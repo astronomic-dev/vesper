@@ -3,7 +3,8 @@
  *
  * EmDash seeds only download `$media` from public URLs, and the demo images live in content/media/ (shared with the
  * Markdown source), so seed.json holds ready media values that point at `uploads/demo-<file>`. A key has no folder, like an
- * upload's: EmDash resizes only a key with no slash and sends any other to the public URL. `seedDemo(db)`:
+ * upload's: EmDash resizes only a key with no slash and sends any other to the public URL. The images go to the folder EmDash
+ * on Node serves (`demoUploads()`: EMDASH_UPLOADS_DIR, else uploads/). `seedDemo(db)`:
  *   1. copies each image in content/media/ (and its folders) to uploads/demo-<file name> (the storage keys seed.json uses),
  *   2. runs `emdash seed seed/seed.json` into `db`,
  *   3. adds each demo image to the media library,
@@ -28,40 +29,44 @@
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
+import { emdashUploads } from "@astronomic/theme-core/emdash-host";
 
 const cwd = fileURLToPath(new URL("../../", import.meta.url));
 /** The start of every demo image's storage key. */
 const DEMO_KEY = "demo-";
 
-/** Removes the demo images from `uploads`, with the folder an older seed made. */
-export function removeDemoImages(uploads) {
-	rmSync(join(uploads, "demo"), { recursive: true, force: true });
-	if (!existsSync(uploads)) return;
-	for (const name of readdirSync(uploads)) if (name.startsWith(DEMO_KEY)) rmSync(join(uploads, name), { force: true });
-}
+/** The folder EmDash on Node serves uploaded files from, as a full path: the same rule as the server's (emdashUploads). */
+export const demoUploads = (env = process.env) => resolve(cwd, emdashUploads(env));
 
-/** Copies every image under content/media/ to `uploads` as demo-<file name>. Two images with one name would share a key, so that stops. */
-function copyDemoImages(uploads) {
+/** Every image under content/media/: its path there, its full path and its storage key. Two images with one name would share a key, so that stops. */
+function demoImages() {
 	const media = join(cwd, "content/media");
 	const seen = new Map();
 	for (const entry of readdirSync(media, { recursive: true, withFileTypes: true })) {
 		if (!entry.isFile() || !/\.(webp|jpe?g|png|avif|gif)$/i.test(entry.name)) continue;
 		const from = join(entry.parentPath, entry.name);
-		if (seen.has(entry.name)) throw new Error(`Two demo images named ${entry.name}: ${seen.get(entry.name)} and ${from}`);
-		seen.set(entry.name, from);
-		cpSync(from, join(uploads, `${DEMO_KEY}${entry.name}`));
+		if (seen.has(entry.name)) throw new Error(`Two demo images named ${entry.name}: ${seen.get(entry.name).from} and ${from}`);
+		seen.set(entry.name, { path: relative(media, from), from, key: `${DEMO_KEY}${entry.name}` });
+	}
+	return [...seen.values()];
+}
+
+/** Removes the demo images from `uploads`, also those an older seed put in demo/. Any other file stays: the folder can hold a site's own uploads. */
+export function removeDemoImages(uploads = demoUploads()) {
+	for (const { path, key } of demoImages()) {
+		rmSync(join(uploads, key), { force: true });
+		rmSync(join(uploads, "demo", path), { force: true });
 	}
 }
 
-/** Seed the demo content into the SQLite file `db` (which must not hold content yet). Throws on failure. */
-export function seedDemo(db, { quiet = false } = {}) {
-	const uploads = join(cwd, "uploads");
+/** Seed the demo content into the SQLite file `db` (which must not hold content yet), its images into `uploads`. Throws on failure. */
+export function seedDemo(db, { quiet = false, uploads = demoUploads() } = {}) {
 	// 1. Demo images, at the storage keys seed.json uses ("demo-<file name>").
 	mkdirSync(uploads, { recursive: true });
-	copyDemoImages(uploads);
+	for (const { from, key } of demoImages()) cpSync(from, join(uploads, key));
 
 	// 2. Schema and content.
 	const bin = join(cwd, "node_modules/.bin/emdash");
@@ -113,8 +118,13 @@ export function useFreshDemoDatabase() {
 	process.on("exit", () => rmSync(dir, { recursive: true, force: true }));
 	const db = join(dir, "data.db");
 	console.log(`Seeding a fresh demo database (${db}) from seed/seed.json`);
-	seedDemo(db, { quiet: true });
+	// The project's own folder, whatever the shell says.
+	const uploads = join(cwd, "uploads");
+	seedDemo(db, { quiet: true, uploads });
 	process.env.EMDASH_DATABASE_URL = `file:${db}`;
+	// A SQLite file: EmDash runs on Node, whatever the shell says.
+	process.env.EMDASH_HOST = "node";
+	process.env.EMDASH_UPLOADS_DIR = uploads;
 	return db;
 }
 

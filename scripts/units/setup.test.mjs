@@ -3,6 +3,7 @@
  * build checks, how the check stops a build or warns, and the test-only settings override.
  */
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -29,8 +30,7 @@ import {
 	withoutPlaceholderLinks,
 	withTestSettings,
 } from "../../src/utils/setup.ts";
-import { checkedHref, checkedMenu } from "../../src/content/links.ts";
-import { isPlaceholderValue, liveHref } from "../../src/utils/placeholders.ts";
+import { HOSTED_DEMO, hostedDemo, isPlaceholderValue, liveHref } from "../../src/utils/placeholders.ts";
 
 const base = { title: "Vesper", name: "Rowan", headline: "Hi", socials: [] };
 const md = (text) => ({ format: "markdown", value: { body: text } });
@@ -535,19 +535,31 @@ test("a real address is not the placeholder, not a placeholder host and not this
 });
 
 test("a site is live at a real address or on a production server, never in the hosted demo's copy", () => {
-	const buyer = mkdtempSync(join(tmpdir(), "vesper-live-"));
-	const demo = mkdtempSync(join(tmpdir(), "vesper-live-"));
-	mkdirSync(join(demo, "src/demo-brand"), { recursive: true });
+	assert.equal(siteIsLive("https://rowan.test", false, false), true);
+	assert.equal(siteIsLive(PLACEHOLDER_ORIGIN, true, false), true, "a server may not know its address");
+	assert.equal(siteIsLive("http://localhost:4321", false, false), false);
+	assert.equal(siteIsLive(PLACEHOLDER_ORIGIN, false, false), false);
+	assert.equal(siteIsLive("https://rowan.test", false, true), false);
+	assert.equal(siteIsLive("https://rowan.test", true, true), false);
+});
+
+test("a copy with src/demo-brand is the hosted demo, whatever folder the process moves to", () => {
+	const demo = mkdtempSync(join(tmpdir(), "vesper-demo-"));
 	try {
-		assert.equal(siteIsLive("https://rowan.test", false, buyer), true);
-		assert.equal(siteIsLive(PLACEHOLDER_ORIGIN, true, buyer), true, "a server may not know its address");
-		assert.equal(siteIsLive("http://localhost:4321", false, buyer), false);
-		assert.equal(siteIsLive(PLACEHOLDER_ORIGIN, false, buyer), false);
-		assert.equal(siteIsLive("https://rowan.test", false, demo), false);
-		assert.equal(siteIsLive("https://rowan.test", true, demo), false);
+		assert.equal(hostedDemo(demo), false);
+		mkdirSync(join(demo, "src/demo-brand"), { recursive: true });
+		assert.equal(hostedDemo(demo), true, "a copy with src/demo-brand is the hosted demo");
 	} finally {
-		rmSync(buyer, { recursive: true });
-		rmSync(demo, { recursive: true });
+		rmSync(demo, { recursive: true, force: true });
+	}
+	// Plain Node has no build: the answer is this folder's, read once.
+	assert.equal(HOSTED_DEMO, hostedDemo(process.cwd()));
+	const was = process.cwd();
+	process.chdir(tmpdir());
+	try {
+		assert.equal(siteIsLive("https://rowan.test", true), !HOSTED_DEMO, "a later change of folder changes nothing");
+	} finally {
+		process.chdir(was);
 	}
 });
 
@@ -638,16 +650,19 @@ test("a live server's settings have no form on a placeholder address, with one l
 	assert.equal(lines.length, 1);
 });
 
-/** Runs `fn` in a folder with or without the hosted demo's marker. Plain Node counts as a production server, so the folder decides. */
-function inCopy(demo, fn) {
+const RESOLVE = new URL("./resolve.mjs", import.meta.url).href;
+const LINKS = new URL("../../src/content/links.ts", import.meta.url).href;
+/**
+ * What `code` gives in a copy of the theme with or without the hosted demo's marker, with src/content/links.ts as
+ * `links`. Its own process, started in that folder: plain Node reads the marker once, and counts as a production server.
+ */
+function inCopy(demo, code) {
 	const dir = mkdtempSync(join(tmpdir(), "vesper-copy-"));
 	if (demo) mkdirSync(join(dir, "src/demo-brand"), { recursive: true });
-	const was = process.cwd();
-	process.chdir(dir);
 	try {
-		return fn();
+		const script = `const links = await import(${JSON.stringify(LINKS)}); process.stdout.write(JSON.stringify([${code}]));`;
+		return JSON.parse(execFileSync(process.execPath, ["--import", RESOLVE, "--input-type=module", "-e", script], { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }))[0];
 	} finally {
-		process.chdir(was);
 		rmSync(dir, { recursive: true, force: true });
 	}
 }
@@ -655,34 +670,25 @@ function inCopy(demo, fn) {
 test("a buyer's server leaves out a placeholder link, with one line in the log, and keeps a real one", () => {
 	// Built here so the release scan does not read a sample address as a real one.
 	const at = "a@";
-	inCopy(false, () => {
-		const lines = [];
-		const warn = (line) => lines.push(line);
-		for (const href of ["https://example.com/x", "https://www.EXAMPLE.org/", "https://site.example/", "mailto:Name@example.com?subject=Hi", `MAILTO:${at}b.example`]) assert.equal(liveHref(href, "t", warn), undefined, href);
-		assert.equal(lines.length, 5);
-		liveHref("https://example.com/x", "t", warn);
-		assert.equal(lines.length, 5, "no repeat");
-		assert.match(lines[0], /^Vesper setup: t goes to a placeholder address \(https:\/\/example\.com\/x\)/);
-		for (const href of ["https://rowan.test/x", `mailto:${at}rowan.test`, "/rss.xml", "#notes", "https://notexample.com/"]) assert.equal(liveHref(href, "t", warn), href, href);
-	});
+	const lines = [];
+	const live = (href) => liveHref(href, "t", (line) => lines.push(line), false);
+	for (const href of ["https://example.com/x", "https://www.EXAMPLE.org/", "https://site.example/", "mailto:Name@example.com?subject=Hi", `MAILTO:${at}b.example`]) assert.equal(live(href), undefined, href);
+	assert.equal(lines.length, 5);
+	live("https://example.com/x");
+	assert.equal(lines.length, 5, "no repeat");
+	assert.match(lines[0], /^Vesper setup: t goes to a placeholder address \(https:\/\/example\.com\/x\)/);
+	for (const href of ["https://rowan.test/x", `mailto:${at}rowan.test`, "/rss.xml", "#notes", "https://notexample.com/"]) assert.equal(live(href), href, href);
 });
 
 test("the hosted demo's server keeps its placeholder links", () => {
-	inCopy(true, () => assert.equal(liveHref("https://example.com/x", "t", () => assert.fail("nothing to say")), "https://example.com/x"));
+	assert.equal(liveHref("https://example.com/x", "t", () => assert.fail("nothing to say"), true), "https://example.com/x");
 });
 
 test("a source's links on a buyer's server: a placeholder is left out, not recorded as refused; a menu item goes with its children", () => {
-	const warn = console.warn;
-	console.warn = () => {};
-	try {
-		const items = [{ label: "Home", href: "/" }, { label: "Old", href: "https://example.com/old", children: [{ label: "Docs", href: "/docs" }] }, { label: "Real", href: "https://rowan.test/", children: [{ label: "Fake", href: "https://example.org/a" }] }];
-		assert.deepEqual(inCopy(false, () => checkedMenu(items, "menu").map((i) => [i.label, i.children?.length ?? 0])), [["Home", 0], ["Real", 0]]);
-		assert.equal(inCopy(false, () => checkedHref("https://example.com/contour", "projects.link")), undefined);
-		assert.equal(inCopy(true, () => checkedHref("https://example.com/contour", "projects.link")), "https://example.com/contour");
-		assert.equal(inCopy(true, () => checkedMenu(items, "menu").length), 3);
-	} finally {
-		console.warn = warn;
-	}
+	const items = [{ label: "Home", href: "/" }, { label: "Old", href: "https://example.com/old", children: [{ label: "Docs", href: "/docs" }] }, { label: "Real", href: "https://rowan.test/", children: [{ label: "Fake", href: "https://example.org/a" }] }];
+	const code = `{ menu: links.checkedMenu(${JSON.stringify(items)}, "menu").map((i) => [i.label, i.children?.length ?? 0]), href: links.checkedHref("https://example.com/contour", "projects.link") ?? null, refused: links.linkProblems() }`;
+	assert.deepEqual(inCopy(false, code), { menu: [["Home", 0], ["Real", 0]], href: null, refused: [] });
+	assert.deepEqual(inCopy(true, code), { menu: [["Home", 0], ["Old", 1], ["Real", 1]], href: "https://example.com/contour", refused: [] });
 });
 
 test("a live server's settings have no bare or placeholder social and no placeholder CV, with one line each, and keep a real one", () => {

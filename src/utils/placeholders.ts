@@ -39,14 +39,18 @@ export type SetupMode = "static" | "dev" | "production";
 
 export const setupMode: SetupMode = typeof import.meta.env !== "object" ? "production" : import.meta.env.DEV ? "dev" : import.meta.env.CONTENT_OUTPUT === "static" ? "static" : "production";
 
+/** True for a project with the demo-brand folder: only the hosted demo's copy has it (tooling/release/products.mjs leaves it out of every buyer's copy). */
+export const hostedDemo = (root: string) => existsSync(join(root, "src/demo-brand"));
+
 /**
- * True in the hosted demo's copy: only it has the demo-brand folder (tooling/release/products.mjs leaves it out of every
- * buyer's copy). The demo is sample content at a real address, on purpose.
+ * True in the hosted demo's copy, decided once: at build time from the project root (astro.config.mjs), because a server
+ * can start in any folder, and a Cloudflare Worker has no project folder at all. No variable changes it. Plain Node (the
+ * unit tests) has no build, and reads the working folder. The demo is sample content at a real address, on purpose.
  */
-export const hostedDemo = (root = process.cwd()) => existsSync(join(root, "src/demo-brand"));
+export const HOSTED_DEMO: boolean = typeof __VESPER_HOSTED_DEMO__ === "undefined" ? hostedDemo(process.cwd()) : __VESPER_HOSTED_DEMO__;
 
 /** True on a buyer's production server: it runs no setup check, and it always counts as live (siteIsLive). */
-export const liveServer = (root?: string) => setupMode === "production" && !hostedDemo(root);
+export const liveServer = (demo = HOSTED_DEMO) => setupMode === "production" && !demo;
 
 /** The lines said so far, so a page load does not repeat one. */
 const warned = new Set<string>();
@@ -57,8 +61,8 @@ export const warnOnce = (line: string, warn: (text: string) => void = console.wa
 };
 
 /** A link a page may draw: on a live server, none to a placeholder address. `where` names the place in the log. */
-export function liveHref(href: string, where: string, warn?: (text: string) => void): string | undefined {
-	if (!liveServer() || !isPlaceholderLink(href)) return href;
+export function liveHref(href: string, where: string, warn?: (text: string) => void, demo = HOSTED_DEMO): string | undefined {
+	if (!liveServer(demo) || !isPlaceholderLink(href)) return href;
 	warnOnce(`Vesper setup: ${where} goes to a placeholder address (${href}), so this live site leaves it out. Set a real address.`, warn);
 	return undefined;
 }

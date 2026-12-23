@@ -9,8 +9,6 @@
  * theme passes its own font files. The tree is plain objects (no JSX), so the
  * theme needs no React. The PNG is the same on every render of the same input.
  */
-import { Resvg } from "@resvg/resvg-js";
-import satori from "satori";
 
 export const WIDTH = 1200;
 export const HEIGHT = 630;
@@ -82,16 +80,22 @@ export function cardTree(card: ShareCard, look: ShareLook): CardNode {
 	]);
 }
 
-/** An exact ArrayBuffer of the bytes (satori reads ArrayBuffers). */
+/** A font as the renderers take it: satori reads an exact ArrayBuffer of the bytes. */
+export type DrawFont = Omit<ShareFont, "data"> & { data: ArrayBuffer };
+
 const toArrayBuffer = (data: ArrayBuffer | Uint8Array): ArrayBuffer =>
 	data instanceof Uint8Array ? (data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer) : data;
 
+/** satori keeps parsed fonts by the identity of the list it gets. So one theme list gives one list here, or every card would parse the fonts again. */
+const drawFonts = new WeakMap<ShareFont[], DrawFont[]>();
+
 /** The tree as a 1200 x 630 PNG. Satori draws text as paths, so resvg loads no system fonts and the bytes are the same on every machine. */
 export async function renderCard(tree: CardNode, opts: { fonts: ShareFont[] }): Promise<Uint8Array> {
-	const fonts = opts.fonts.map((font) => ({ ...font, data: toArrayBuffer(font.data) }));
-	const svg = await satori(tree as unknown as Parameters<typeof satori>[0], { width: WIDTH, height: HEIGHT, fonts });
-	const png = new Resvg(svg, { fitTo: { mode: "original" }, font: { loadSystemFonts: false } }).render().asPng();
-	return new Uint8Array(png.buffer, png.byteOffset, png.byteLength);
+	let fonts = drawFonts.get(opts.fonts);
+	if (!fonts) drawFonts.set(opts.fonts, (fonts = opts.fonts.map((font) => ({ ...font, data: toArrayBuffer(font.data) }))));
+	// Loaded with the first card: layouts import this file for `shareImagePath`, and a page must not load satori.
+	const { drawCard } = await import("./share-renderer.ts");
+	return drawCard(tree, fonts, { width: WIDTH, height: HEIGHT });
 }
 
 /** Rendered cards, per process: SHA-256 of the public input → the render (a promise, so calls at once share it). */

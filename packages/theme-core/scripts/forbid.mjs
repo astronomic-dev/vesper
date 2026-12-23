@@ -1,5 +1,6 @@
 /**
- * The packages a Markdown build must not need (ADR 0003, blocker 1), and the
+ * The packages a Markdown build must not need (ADR 0003, blocker 1): EmDash and
+ * those of its two hosts (src/emdash-host.mjs), Node and Cloudflare. And the
  * two guards `pnpm test:no-emdash` uses: a Node resolve hook (forbid-hook.mjs)
  * and a Vite plugin (vite resolves bundled imports itself, not through Node).
  * Violations throw and are appended to CONTENT_FORBID_LOG, so an import that
@@ -7,8 +8,8 @@
  */
 import { appendFileSync } from "node:fs";
 
-const FORBIDDEN = [/^emdash(\/|$)/, /^@astrojs\/node(\/|$)/, /^@emdash-cms\//];
-const FORBIDDEN_PATH = /\/node_modules\/(emdash|@astrojs\/node|@emdash-cms\/[^/]+)\//;
+const FORBIDDEN = [/^emdash(\/|$)/, /^@astrojs\/(node|cloudflare)(\/|$)/, /^@emdash-cms\//, /^wrangler(\/|$)/];
+const FORBIDDEN_PATH = /\/node_modules\/(emdash|@astrojs\/(node|cloudflare)|@emdash-cms\/[^/]+|wrangler)\//;
 
 export const isForbidden = (specifier) => FORBIDDEN.some((re) => re.test(specifier));
 export const isForbiddenPath = (path) => FORBIDDEN_PATH.test(path);

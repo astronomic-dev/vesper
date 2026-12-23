@@ -1,0 +1,679 @@
+{
+	"$schema": "https://emdashcms.com/seed.schema.json",
+	"version": "1",
+	"meta": {
+		"name": "Vesper",
+		"description": "Vesper demo content (sample content) for the Astronomic Vesper theme",
+		"author": "Astronomic"
+	},
+	"settings": {
+		"title": "Rowan Ellery",
+		"tagline": "Designer and developer in Bellingham, Washington. Calm software, maps and film photography."
+	},
+	"collections": [
+		{
+			"slug": "posts",
+			"label": "Articles",
+			"labelSingular": "Article",
+			"urlPattern": "/articles/{slug}",
+			"supports": [
+				"drafts",
+				"revisions",
+				"preview",
+				"scheduling",
+				"search",
+				"seo"
+			],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Title",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "summary",
+					"label": "Summary (the list excerpt and the meta description)",
+					"type": "text",
+					"searchable": true
+				},
+				{
+					"slug": "thumbnail",
+					"label": "Thumbnail",
+					"type": "image"
+				},
+				{
+					"slug": "updated",
+					"label": "Last updated",
+					"type": "datetime"
+				},
+				{
+					"slug": "content",
+					"label": "Content",
+					"type": "portableText",
+					"searchable": true
+				}
+			]
+		},
+		{
+			"slug": "projects",
+			"label": "Projects",
+			"labelSingular": "Project",
+			"urlPattern": "/projects/{slug}",
+			"supports": [
+				"drafts",
+				"revisions",
+				"preview",
+				"search",
+				"seo"
+			],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Name",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "summary",
+					"label": "One-line summary",
+					"type": "text",
+					"searchable": true
+				},
+				{
+					"slug": "image",
+					"label": "Photo",
+					"type": "image"
+				},
+				{
+					"slug": "logo",
+					"label": "Logo (the small mark on the home card)",
+					"type": "image"
+				},
+				{
+					"slug": "link",
+					"label": "Link (the live site or the repo)",
+					"type": "string"
+				},
+				{
+					"slug": "year",
+					"label": "Year",
+					"type": "integer"
+				},
+				{
+					"slug": "featured",
+					"label": "Featured",
+					"type": "boolean"
+				},
+				{
+					"slug": "order",
+					"label": "Order",
+					"type": "integer"
+				},
+				{
+					"slug": "content",
+					"label": "Content (the project page)",
+					"type": "portableText",
+					"searchable": true
+				}
+			]
+		},
+		{
+			"slug": "talks",
+			"label": "Talks",
+			"labelSingular": "Talk",
+			"supports": [
+				"drafts",
+				"revisions"
+			],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Title",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "event",
+					"label": "Event",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "date",
+					"label": "Date",
+					"type": "datetime",
+					"required": true
+				},
+				{
+					"slug": "place",
+					"label": "Place (city, state)",
+					"type": "string"
+				},
+				{
+					"slug": "summary",
+					"label": "Summary",
+					"type": "text"
+				},
+				{
+					"slug": "video",
+					"label": "Video link",
+					"type": "string"
+				},
+				{
+					"slug": "slides",
+					"label": "Slides link",
+					"type": "string"
+				},
+				{
+					"slug": "order",
+					"label": "Order (same-day talks)",
+					"type": "integer"
+				}
+			]
+		},
+		{
+			"slug": "uses",
+			"label": "Uses",
+			"labelSingular": "Uses item",
+			"titleField": "name",
+			"supports": [
+				"drafts",
+				"revisions"
+			],
+			"fields": [
+				{
+					"slug": "name",
+					"label": "Name",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "group",
+					"label": "Group (Desk, Camera bag, Apps)",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "note",
+					"label": "Note",
+					"type": "text"
+				},
+				{
+					"slug": "link",
+					"label": "Link",
+					"type": "string"
+				},
+				{
+					"slug": "link_button",
+					"label": "Show the link as a button",
+					"type": "boolean"
+				},
+				{
+					"slug": "link_label",
+					"label": "Link words (empty: the address)",
+					"type": "string"
+				},
+				{
+					"slug": "group_image",
+					"label": "Group photo (under the group's heading; the group takes the first its items have)",
+					"type": "image"
+				},
+				{
+					"slug": "order",
+					"label": "Order",
+					"type": "integer"
+				}
+			]
+		},
+		{
+			"slug": "jobs",
+			"label": "Work history",
+			"labelSingular": "Job",
+			"titleField": "company",
+			"supports": [
+				"drafts",
+				"revisions"
+			],
+			"fields": [
+				{
+					"slug": "company",
+					"label": "Company",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "role",
+					"label": "Role",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "start",
+					"label": "Start year",
+					"type": "integer",
+					"required": true
+				},
+				{
+					"slug": "end",
+					"label": "End year (empty: Now)",
+					"type": "integer"
+				},
+				{
+					"slug": "logo",
+					"label": "Logo",
+					"type": "image"
+				},
+				{
+					"slug": "link",
+					"label": "Link",
+					"type": "string"
+				},
+				{
+					"slug": "order",
+					"label": "Order",
+					"type": "integer"
+				}
+			]
+		},
+		{
+			"slug": "collage",
+			"label": "Collage photos",
+			"labelSingular": "Collage photo",
+			"titleField": "alt",
+			"supports": [
+				"drafts",
+				"revisions"
+			],
+			"fields": [
+				{
+					"slug": "alt",
+					"label": "Alt text (what the photo shows)",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "image",
+					"label": "Photo",
+					"type": "image",
+					"required": true
+				},
+				{
+					"slug": "place",
+					"label": "Place (the Field notes caption)",
+					"type": "string"
+				},
+				{
+					"slug": "year",
+					"label": "Year",
+					"type": "integer"
+				},
+				{
+					"slug": "geo",
+					"label": "Map label (the Trail map look)",
+					"type": "string"
+				},
+				{
+					"slug": "link",
+					"label": "Link (makes the photo a link)",
+					"type": "string"
+				},
+				{
+					"slug": "order",
+					"label": "Order",
+					"type": "integer"
+				}
+			]
+		},
+		{
+			"slug": "pages",
+			"label": "Pages",
+			"labelSingular": "Page",
+			"urlPattern": "/{slug}",
+			"supports": [
+				"drafts",
+				"revisions",
+				"preview",
+				"search",
+				"seo"
+			],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Title",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "summary",
+					"label": "Summary",
+					"type": "text",
+					"searchable": true
+				},
+				{
+					"slug": "image",
+					"label": "Image",
+					"type": "image"
+				},
+				{
+					"slug": "image_caption",
+					"label": "Image caption",
+					"type": "string"
+				},
+				{
+					"slug": "content",
+					"label": "Content",
+					"type": "portableText",
+					"searchable": true
+				}
+			]
+		},
+		{
+			"slug": "profile",
+			"label": "Profile",
+			"labelSingular": "Profile",
+			"supports": [
+				"revisions"
+			],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Title",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "name",
+					"label": "Your name",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "role",
+					"label": "Role line",
+					"type": "string"
+				},
+				{
+					"slug": "avatar",
+					"label": "Avatar (empty: initials)",
+					"type": "image"
+				},
+				{
+					"slug": "headline",
+					"label": "Headline (one *emphasis* allowed)",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "bio",
+					"label": "Bio",
+					"type": "text"
+				},
+				{
+					"slug": "socials",
+					"label": "Social links",
+					"type": "repeater",
+					"validation": {
+						"subFields": [
+							{
+								"slug": "label",
+								"label": "Label",
+								"type": "string",
+								"required": true
+							},
+							{
+								"slug": "href",
+								"label": "URL",
+								"type": "string",
+								"required": true
+							},
+							{
+								"slug": "icon",
+								"label": "Icon (instagram, github, linkedin, bluesky, mastodon, youtube, email, rss, website)",
+								"type": "string",
+								"required": true
+							}
+						]
+					}
+				},
+				{
+					"slug": "now_label",
+					"label": "Now page name (Status, for one; empty: Now; the address stays /now)",
+					"type": "string"
+				},
+				{
+					"slug": "now_status",
+					"label": "Now status (one line; empty: none)",
+					"type": "string"
+				},
+				{
+					"slug": "now_updated",
+					"label": "Now page updated",
+					"type": "datetime"
+				},
+				{
+					"slug": "now_place",
+					"label": "Now page place",
+					"type": "string"
+				},
+				{
+					"slug": "newsletter_action",
+					"label": "Newsletter: URL (your newsletter service; empty: Follow by RSS)",
+					"type": "string"
+				},
+				{
+					"slug": "newsletter_email_name",
+					"label": "Newsletter: email field name",
+					"type": "string"
+				},
+				{
+					"slug": "newsletter_honeypot",
+					"label": "Newsletter: spam trap field name",
+					"type": "string"
+				},
+				{
+					"slug": "newsletter_name_field",
+					"label": "Newsletter: ask for a name",
+					"type": "boolean"
+				},
+				{
+					"slug": "newsletter_name_name",
+					"label": "Newsletter: name field name",
+					"type": "string"
+				},
+				{
+					"slug": "newsletter_hidden",
+					"label": "Newsletter: hidden fields",
+					"type": "repeater",
+					"validation": {
+						"subFields": [
+							{
+								"slug": "name",
+								"label": "Name",
+								"type": "string",
+								"required": true
+							},
+							{
+								"slug": "value",
+								"label": "Value",
+								"type": "string",
+								"required": true
+							}
+						]
+					}
+				},
+				{
+					"slug": "newsletter_note",
+					"label": "Newsletter note",
+					"type": "string"
+				},
+				{
+					"slug": "cv_file",
+					"label": "CV file (a site path or a URL; empty: no Download CV)",
+					"type": "string"
+				},
+				{
+					"slug": "sample_content",
+					"label": "Sample content",
+					"type": "boolean"
+				}
+			]
+		}
+	],
+	"taxonomies": [
+		{
+			"name": "category",
+			"label": "Categories",
+			"labelSingular": "Category",
+			"hierarchical": false,
+			"collections": [
+				"posts"
+			],
+			"terms": [
+				{
+					"slug": "design",
+					"label": "Design"
+				},
+				{
+					"slug": "photography",
+					"label": "Photography"
+				},
+				{
+					"slug": "tools",
+					"label": "Tools"
+				},
+				{
+					"slug": "field-notes",
+					"label": "Field notes"
+				}
+			]
+		},
+		{
+			"name": "tag",
+			"label": "Tags",
+			"labelSingular": "Tag",
+			"hierarchical": false,
+			"collections": [
+				"posts"
+			],
+			"terms": [
+				{
+					"slug": "offline",
+					"label": "Offline"
+				},
+				{
+					"slug": "maps",
+					"label": "Maps"
+				},
+				{
+					"slug": "film",
+					"label": "Film"
+				},
+				{
+					"slug": "performance",
+					"label": "Performance"
+				},
+				{
+					"slug": "typography",
+					"label": "Typography"
+				},
+				{
+					"slug": "gear",
+					"label": "Gear"
+				}
+			]
+		},
+		{
+			"name": "series",
+			"label": "Series",
+			"labelSingular": "Series",
+			"hierarchical": false,
+			"collections": [
+				"posts"
+			],
+			"terms": [
+				{
+					"slug": "building-ridgeline",
+					"label": "Building Ridgeline"
+				}
+			]
+		}
+	],
+	"menus": [
+		{
+			"name": "primary",
+			"label": "Primary navigation",
+			"items": [
+				{
+					"type": "custom",
+					"label": "Articles",
+					"url": "/articles"
+				},
+				{
+					"type": "custom",
+					"label": "Projects",
+					"url": "/projects"
+				},
+				{
+					"type": "custom",
+					"label": "Speaking",
+					"url": "/speaking"
+				},
+				{
+					"type": "custom",
+					"label": "Uses",
+					"url": "/uses"
+				},
+				{
+					"type": "custom",
+					"label": "Now",
+					"url": "/now"
+				},
+				{
+					"type": "custom",
+					"label": "About",
+					"url": "/about"
+				}
+			]
+		},
+		{
+			"name": "footer",
+			"label": "Footer links",
+			"items": [
+				{
+					"type": "custom",
+					"label": "About",
+					"url": "/about"
+				},
+				{
+					"type": "custom",
+					"label": "Articles",
+					"url": "/articles"
+				},
+				{
+					"type": "custom",
+					"label": "Projects",
+					"url": "/projects"
+				},
+				{
+					"type": "custom",
+					"label": "Speaking",
+					"url": "/speaking"
+				},
+				{
+					"type": "custom",
+					"label": "Uses",
+					"url": "/uses"
+				},
+				{
+					"type": "custom",
+					"label": "Now",
+					"url": "/now"
+				}
+			]
+		}
+	]
+}

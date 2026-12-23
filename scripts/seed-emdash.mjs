@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 /**
- * `pnpm seed:emdash [--reset]`
+ * `pnpm seed:emdash [--reset]`, for EmDash on Node only (EMDASH_HOST=node)
  *
  * Loads seed/seed.json (schema and demo content) and seed/seo.json (the demo's SEO fields) into ./data.db, with the
- * demo images (see scripts/lib/demo-db.mjs).
+ * demo images in uploads/, or in EMDASH_UPLOADS_DIR when it is set, as for the server (see scripts/lib/demo-db.mjs).
  *
- * --reset deletes data.db and the demo images in uploads/ first. Without it, the script stops if data.db exists.
+ * EmDash on Cloudflare does not read data.db or uploads/. Its content is in D1 and R2 (wrangler.jsonc). To get the demo
+ * content there, import seed/demo.emdash in the admin of a site with no entries: Settings → Transfer.
+ *
+ * --reset deletes data.db and the demo images in that folder first, and no other upload. Without it, the script stops if data.db exists.
  */
 import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -22,7 +25,7 @@ if (existsSync(db)) {
 		process.exit(1);
 	}
 	for (const suffix of ["", "-wal", "-shm"]) rmSync(`${db}${suffix}`, { force: true });
-	removeDemoImages(join(cwd, "uploads"));
+	removeDemoImages();
 }
 
 try {
